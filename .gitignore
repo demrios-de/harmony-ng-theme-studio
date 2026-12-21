@@ -1,0 +1,6 @@
+node_modules
+dist
+# built from harmony-ng with tools/remote_render/build.sh --wasm (see README)
+public/wasm/remote_render.js
+public/wasm/remote_render.wasm
+public/wasm/remote_preview.js
