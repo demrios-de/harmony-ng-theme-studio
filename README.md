@@ -10,6 +10,8 @@
 Ein browserbasierter Theme-Editor für die **Harmony-NG**-Touchscreen-Fernbedienung (Harmony 950 / Harmony Elite).  
 Farben, Hintergrundbilder, Textur-Kacheln, Aktions- und Geräte-Icons sowie Layout-Optionen lassen sich direkt im Browser gestalten, in der Live-Vorschau prüfen und als fertiges Theme-Paket inklusive Installationsskript exportieren.
 
+🌐 Live-Demo: [https://demrios-de.github.io/harmony-ng-theme-studio/](https://demrios-de.github.io/harmony-ng-theme-studio/)
+
 ### Voraussetzungen (Firmware-Version)
 * Für die neuen Theme-Funktionen (Textur-Kacheln, breite Logos, Pro-Aktion-/Geräte-Artwork, `footer_opacity`, `large_text` und *Symbolvorrang*) wird auf Hub und Fernbedienung **Harmony-NG ab Nightly-Build `4.0.1.41`** bzw. voraussichtlich ab dem kommenden offiziellen Release **`v4.1.0`** benötigt.
 
@@ -62,6 +64,8 @@ Die Oberfläche ist mehrsprachig über TypeScript-Sprachdateien in **`src/lib/i1
 
 A browser-based theme studio for the **Harmony-NG** touchscreen remote (Harmony 950 / Harmony Elite).  
 Customise colours, wallpapers, textured activity tiles, per-item artwork, and layout options directly in your browser, inspect them in a live preview, and export a ready-to-install theme package with an installer script.
+
+🌐 Live Demo: https://demrios-de.github.io/harmony-ng-theme-studio/
 
 ### Requirements (Firmware Version)
 * The extended theme features (textured tiles, wide logos, per-activity/device artwork, `footer_opacity`, `large_text`, and *Icon priority*) require **Harmony-NG Nightly build `4.0.1.41` or later**, or the upcoming official **`v4.1.0`** release on both Hub and remote.
