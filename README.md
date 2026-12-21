@@ -1,6 +1,8 @@
 # Harmony-NG Theme Studio
-** Firmware Project:** [Harmony-NG/harmony-ng](https://github.com/Harmony-NG/harmony-ng)
+
+**Firmware Project:** [Harmony-NG/harmony-ng](https://github.com/Harmony-NG/harmony-ng)  
 **Sprache / Language:** [Deutsch](#deutsch) | [English](#english)
+
 
 ---
 
