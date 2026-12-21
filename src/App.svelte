@@ -102,7 +102,7 @@
 
 <main>
   <aside>
-    <Preview {hub} />
+    <Preview />
     <Budget />
   </aside>
 
@@ -120,11 +120,11 @@
     {:else if tab === 'layout'}
       <LayoutOptions />
     {:else if tab === 'tiles'}
-      <Tiles activities={hub.activities} />
+      <Tiles />
     {:else if tab === 'wallpaper'}
       <Wallpaper />
     {:else if tab === 'icons'}
-      <Icons activities={hub.activities} devices={hub.devices} />
+      <Icons />
     {:else}
       <Export />
     {/if}
