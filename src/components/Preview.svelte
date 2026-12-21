@@ -1,7 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { studio } from '../lib/store.svelte';
+  import type { HubConfig } from '../lib/hubConfig';
   import { loadWasm, renderMock, renderWasm, VIEWS, SCREEN_H, SCREEN_W, type View, type WasmBackend } from '../lib/preview';
+
+  let { hub = { activities: [], devices: [] } }: { hub?: HubConfig } = $props();
 
   let canvas = $state<HTMLCanvasElement>();
   let wasm = $state<WasmBackend | null>(null);
@@ -10,7 +13,7 @@
   let select = $state(0);
   let battery = $state(80);
   let error = $state('');
-  let tick = $state(0); // bumped when an icon image finishes loading
+  let tick = $state(0);
 
   const images = new Map<string, HTMLImageElement>();
 
@@ -29,7 +32,6 @@
     return out;
   }
 
-  /** the tile image, when the theme uses the textured grid */
   function tileImage(): HTMLImageElement | null {
     const t = studio.tiles.tile;
     if (studio.gridStyle !== 'textured' || !t) return null;
@@ -52,8 +54,7 @@
     if (!canvas) return;
     try {
       if (wasm) {
-        // The name only labels the folder inside the renderer, so a fixed one avoids invalid names
-        renderWasm(wasm, canvas, 'studio-preview', studio.files, { view, select, battery });
+        renderWasm(wasm, canvas, 'studio-preview', studio.files, { view, select, battery }, hub);
       } else {
         const w = studio.wallpaper;
         renderMock(
@@ -85,13 +86,13 @@
   }
 
   $effect(() => {
-    // Everything the picture depends on is read here; the drawing itself runs untracked
     void [
       studio.files, studio.palette, studio.layout, studio.navigation, studio.rows,
       studio.wallpaper.cx, studio.wallpaper.cy, studio.wallpaper.zoom, studio.wallpaper.dim,
       studio.icons.length, view, select, battery, wasm, loaded, canvas, tick,
       studio.footerOpacity, studio.gridStyle, studio.gridIconOffsetY, studio.gridUppercase,
       studio.tiles.tile?.url, JSON.stringify(studio.gridLabels),
+      hub.activities.length, hub.devices.length,
     ];
     const t = setTimeout(draw, 80);
     return () => clearTimeout(t);
@@ -109,7 +110,7 @@
 
   <label class="field">
     <span>Ausgewählter Eintrag: {select + 1}</span>
-    <input type="range" min="0" max="3" bind:value={select} />
+    <input type="range" min="0" max={Math.max(3, hub.activities.length - 1)} bind:value={select} />
   </label>
   <label class="field">
     <span>Akku: {battery} %</span>

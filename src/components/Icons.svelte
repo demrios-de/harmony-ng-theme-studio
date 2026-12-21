@@ -1,7 +1,18 @@
 <script lang="ts">
   import { studio } from '../lib/store.svelte';
   import { ICON_LARGE, ICON_SMALL } from '../lib/image';
+  import type { HubEntry } from '../lib/hubConfig';
   import Artwork from './Artwork.svelte';
+
+  let {
+    hubActivities = [],
+    hubDevices = [],
+    locale = 'de',
+  }: {
+    hubActivities?: HubEntry[];
+    hubDevices?: HubEntry[];
+    locale?: string;
+  } = $props();
 
   // Keywords the shipped dark theme has icons for
   const KNOWN = [
@@ -21,7 +32,6 @@
 
   function pick(list: FileList | null | undefined): void {
     files = list ? [...list] : [];
-    // one file: the file name is a reasonable keyword unless one is typed already
     if (files.length === 1 && !keyword) keyword = slug(files[0].name);
   }
 
@@ -32,7 +42,6 @@
       if (files.length === 1) {
         await studio.addIcon(files[0], keyword.trim());
       } else {
-        // several files: each file name becomes its keyword
         for (const f of files) await studio.addIcon(f, slug(f.name));
       }
       files = [];
@@ -129,7 +138,7 @@
   </ul>
 {/if}
 
-<Artwork />
+<Artwork {hubActivities} {hubDevices} {locale} />
 
 <style>
   .add {

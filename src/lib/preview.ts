@@ -2,6 +2,7 @@
 // into public/wasm/) the screens are exact. Without it a simple canvas drawing shows the palette
 // and layout approximately.
 import { drawWallpaperPreview, type Crop, type Source } from './image';
+import type { HubConfig } from './hubConfig';
 import type { Layout, Navigation, Palette, Rows } from './theme';
 import type { ThemeFile } from './zip';
 
@@ -43,12 +44,35 @@ const DEMO = {
   remoteMap: {},
 };
 
+function guessKeyword(label: string): string {
+  const s = label.toLowerCase();
+  if (s.includes('ps5') || s.includes('playstation')) return 'ps';
+  if (s.includes('xbox')) return 'xbox';
+  if (s.includes('switch')) return 'switch';
+  if (s.includes('sky') || s.includes('sat')) return 'satellite';
+  if (s.includes('dvd') || s.includes('bluray')) return 'bluray';
+  if (s.includes('netflix')) return 'netflix';
+  if (s.includes('musik') || s.includes('music') || s.includes('radio') || s.includes('sonos')) return 'music';
+  if (s.includes('licht') || s.includes('light')) return 'light';
+  return 'watchtv';
+}
+
+function buildRemoteConfig(hub?: HubConfig) {
+  if (!hub || (!hub.activities.length && !hub.devices.length)) return DEMO;
+  const activities = hub.activities.length
+    ? hub.activities.map((a) => ({ id: a.id, name: a.label, icon: guessKeyword(a.label) }))
+    : DEMO.activities;
+  const devices = hub.devices.length
+    ? hub.devices.map((d) => ({ id: d.id, name: d.label, type: 'Device' }))
+    : DEMO.devices;
+  return { activities, devices, remoteMap: {} };
+}
+
 /** Loads the WebAssembly renderer when public/wasm holds it; null otherwise */
 export async function loadWasm(): Promise<WasmBackend | null> {
   try {
     const url = new URL(`${import.meta.env.BASE_URL}wasm/remote_preview.js`, document.baseURI).href;
     const head = await fetch(url, { method: 'HEAD' });
-    // A dev server answers unknown paths with index.html
     if (!head.ok || !(head.headers.get('content-type') ?? '').includes('javascript')) return null;
     const api = await import(/* @vite-ignore */ url);
     const mod = await api.loadRenderer();
@@ -82,15 +106,17 @@ export function renderWasm(
   dir: string,
   files: ThemeFile[],
   o: PreviewOptions,
+  hub?: HubConfig,
 ): void {
+  const cfg = buildRemoteConfig(hub);
   const root = `/data/themes/${dir}`;
   rmTree(b.mod.FS, `/r${root}`);
   for (const f of files) b.api.writeFile(b.mod, `${root}/${f.path}`, f.data);
-  b.api.writeRemoteConfig(b.mod, DEMO);
+  b.api.writeRemoteConfig(b.mod, cfg);
   b.api.render(b.mod, canvas, {
     view: o.view,
     select: o.select,
-    active: o.view === 'commands' || o.view === 'numpad' ? '10001' : '',
+    active: o.view === 'commands' || o.view === 'numpad' ? (cfg.activities[0]?.id ?? '10001') : '',
     icons: 'classic',
     battery: o.battery,
     theme: dir,
@@ -107,19 +133,15 @@ export interface MockInput {
   rows: Rows;
   wallpaper: { source: Source | null; crop: Crop; dim: number; png: boolean };
   footerOpacity: number;
-  /** textured grid: set when grid_style is "textured" and a tile image exists */
   textured: null | {
     tile: HTMLImageElement;
     offsetY: number;
     uppercase: boolean;
-    /** grid_labels by activity id */
     labels: Record<string, string>;
   };
-  /** small icons by keyword */
   icons: Record<string, HTMLImageElement>;
 }
 
-// The demo activities and the icon keyword the remote derives for each
 const NAMES = ['Watch TV', 'Listen to Music', 'Play Xbox', 'Lights'];
 const KEYWORDS = ['watchtv', 'music', 'xbox', 'light'];
 export const DEMO_IDS = ['10001', '10002', '10003', '10004'];
@@ -139,7 +161,6 @@ export function renderMock(canvas: HTMLCanvasElement, m: MockInput, o: PreviewOp
     drawWallpaperPreview(canvas, m.wallpaper.source, m.wallpaper.crop, m.wallpaper.dim);
   }
 
-  // status bar
   ctx.fillStyle = p.status_bg;
   ctx.fillRect(0, 0, SCREEN_W, 22);
   ctx.fillStyle = p.text;
@@ -189,7 +210,6 @@ export function renderMock(canvas: HTMLCanvasElement, m: MockInput, o: PreviewOp
       if (y + h > bottom) return;
       ctx.textAlign = 'center';
       if (tx) {
-        // the remote draws the tile image, then the logo (at most 44 px) and the label over it
         ctx.drawImage(tx.tile, x, y, w, h);
         if (i === o.select) {
           ctx.strokeStyle = '#17b3a6';
@@ -285,7 +305,6 @@ function well(
     const s = Math.min(size - 8, 40);
     ctx.drawImage(icon, x + (size - s) / 2, y + (size - s) / 2, s, s);
   } else {
-    // placeholder the remote draws when an icon is missing
     ctx.strokeStyle = p.icon_outline;
     ctx.setLineDash([3, 3]);
     rr(ctx, x + 8.5, y + 8.5, size - 17, size - 17, 4);
