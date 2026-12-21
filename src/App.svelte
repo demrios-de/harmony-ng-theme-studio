@@ -99,4 +99,135 @@
   </div>
   {#if hubError}<p class="problem small">{hubError}</p>{/if}
 </header>
-<!-- Rest von main & style wie in deiner Datei[cite: 2] -->
+
+<main>
+  <aside>
+    <Preview {hub} />
+    <Budget />
+  </aside>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      {#each tabs as t (t.id)}
+        <button role="tab" aria-selected={tab === t.id} class:active={tab === t.id} onclick={() => (tab = t.id)}>
+          {t.label}
+        </button>
+      {/each}
+    </div>
+
+    {#if tab === 'colors'}
+      <Palette />
+    {:else if tab === 'layout'}
+      <LayoutOptions />
+    {:else if tab === 'tiles'}
+      <Tiles activities={hub.activities} />
+    {:else if tab === 'wallpaper'}
+      <Wallpaper />
+    {:else if tab === 'icons'}
+      <Icons activities={hub.activities} devices={hub.devices} />
+    {:else}
+      <Export />
+    {/if}
+  </section>
+</main>
+
+<style>
+  header {
+    padding: 16px 20px 0;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+
+  .hub-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .hub-bar input[type='text'] {
+    width: 190px;
+  }
+
+  .pick-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--card, #1e222a);
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .pick-btn:hover {
+    border-color: var(--accent);
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px 20px 40px;
+    align-items: start;
+  }
+
+  aside {
+    position: sticky;
+    top: 12px;
+    display: grid;
+    gap: 12px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .tabs button {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    padding: 8px 12px;
+  }
+
+  .tabs button.active {
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 760px) {
+    main {
+      grid-template-columns: 1fr;
+      padding: 12px 16px 32px;
+    }
+
+    header {
+      padding: 12px 16px 0;
+    }
+
+    aside {
+      position: static;
+    }
+  }
+</style>
