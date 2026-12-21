@@ -12,6 +12,7 @@
   let view = $state<View>('activities');
   let select = $state(0);
   let battery = $state(80);
+  let rgb565 = $state(false);
   let error = $state('');
   let tick = $state(0);
 
@@ -43,6 +44,22 @@
       images.set(t.url, img);
     }
     return img.complete && img.naturalWidth ? img : null;
+  }
+
+  function applyRgb565(c: HTMLCanvasElement): void {
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r5 = d[i] & 0xf8;
+      const g6 = d[i + 1] & 0xfc;
+      const b5 = d[i + 2] & 0xf8;
+      d[i] = r5 | (r5 >> 5);
+      d[i + 1] = g6 | (g6 >> 6);
+      d[i + 2] = b5 | (b5 >> 5);
+    }
+    ctx.putImageData(img, 0, 0);
   }
 
   onMount(async () => {
@@ -79,6 +96,7 @@
           { view, select, battery },
         );
       }
+      if (rgb565) applyRgb565(canvas);
       error = '';
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
@@ -89,7 +107,7 @@
     void [
       studio.files, studio.palette, studio.layout, studio.navigation, studio.rows,
       studio.wallpaper.cx, studio.wallpaper.cy, studio.wallpaper.zoom, studio.wallpaper.dim,
-      studio.icons.length, view, select, battery, wasm, loaded, canvas, tick,
+      studio.icons.length, view, select, battery, rgb565, wasm, loaded, canvas, tick,
       studio.footerOpacity, studio.gridStyle, studio.gridIconOffsetY, studio.gridUppercase,
       studio.tiles.tile?.url, JSON.stringify(studio.gridLabels),
       hub.activities.length, hub.devices.length,
@@ -115,6 +133,9 @@
   <label class="field">
     <span>Akku: {battery} %</span>
     <input type="range" min="0" max="100" bind:value={battery} />
+  </label>
+  <label class="check small">
+    <input type="checkbox" bind:checked={rgb565} /> 16-Bit-Display (RGB565) simulieren
   </label>
 
   {#if !loaded}
@@ -159,6 +180,14 @@
   .views button.active {
     border-color: var(--accent);
     font-weight: 600;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 8px;
+    cursor: pointer;
   }
 
   code {
