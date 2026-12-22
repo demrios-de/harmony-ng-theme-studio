@@ -130,7 +130,6 @@ function buildTar(entries: ThemeFile[]): Uint8Array {
   const blocks: Uint8Array[] = [];
   const dirSet = new Set<string>();
 
-  // Collect parent directories so tar has explicit directory entries
   for (const e of entries) {
     const parts = e.path.split('/');
     for (let i = 1; i < parts.length; i++) {
@@ -149,8 +148,8 @@ function buildTar(entries: ThemeFile[]): Uint8Array {
     hdr.set(enc.encode(size.toString(8).padStart(11, '0') + '\0'), 124);
     const mtime = Math.floor(Date.now() / 1000);
     hdr.set(enc.encode(mtime.toString(8).padStart(11, '0') + '\0'), 136);
-    hdr.set(enc.encode('        '), 148); // checksum placeholder
-    hdr[156] = isDir ? 53 : 48; // '5' dir, '0' file
+    hdr.set(enc.encode('        '), 148);
+    hdr[156] = isDir ? 53 : 48;
     hdr.set(enc.encode('ustar\0'), 257);
     hdr.set(enc.encode('00'), 263);
 
@@ -160,16 +159,26 @@ function buildTar(entries: ThemeFile[]): Uint8Array {
     blocks.push(hdr);
   };
 
-  for (const d of [...dirSet].sort()) {
-    writeHeader(d, 0, true);
-  }
-  for (const e of entries) {
+  const writeFile = (e: ThemeFile) => {
     writeHeader(e.path, e.data.length, false);
     blocks.push(e.data);
     const rem = e.data.length % 512;
     if (rem !== 0) blocks.push(new Uint8Array(512 - rem));
+  };
+
+  // manifest.json must be the very first entry in the archive
+  const manifestEntry = entries.find((e) => e.path === 'manifest.json');
+  const otherEntries = entries.filter((e) => e.path !== 'manifest.json');
+
+  if (manifestEntry) writeFile(manifestEntry);
+
+  for (const d of [...dirSet].sort()) {
+    writeHeader(d, 0, true);
   }
-  blocks.push(new Uint8Array(1024)); // EOF two zero blocks
+  for (const e of otherEntries) {
+    writeFile(e);
+  }
+  blocks.push(new Uint8Array(1024));
 
   const total = blocks.reduce((n, b) => n + b.length, 0);
   const out = new Uint8Array(total);
@@ -221,7 +230,6 @@ export async function buildHubTarGz(opts: {
   void writer.write(tarBytes as unknown as BufferSource);
   void writer.close();
   const gzBuf = await gzPromise;
-
 
   if (gzBuf.byteLength > HUB_PKG_LIMITS.maxCompressedBytes) {
     throw new Error(
