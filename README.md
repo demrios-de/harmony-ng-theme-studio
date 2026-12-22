@@ -32,19 +32,21 @@ Farben, Hintergrundbilder, Textur-Kacheln, Aktions- und Geräte-Icons sowie Layo
 * **Live-Vorschau:**
   * Nutzt den kompilierten WebAssembly-Renderer (`remote_render.wasm`) für eine pixelgenaue Vorschau aller Fernbedienungs-Ansichten (mit automatischem HTML5-Canvas-Fallback für die Startansicht, falls keine `.wasm`-Dateien hinterlegt sind).
 
-### Theme auf der Fernbedienung installieren
-1. Exportiere dein Theme im Tab **Export** als `.zip`-Archiv und entpacke es (z. B. nach `mein_theme/`).
-2. Verbinde deine Harmony-Fernbedienung per Micro-USB mit dem PC (`192.168.2.1`) und installiere das Theme entweder über das mitgelieferte PowerShell-Skript **`install_theme.ps1`** oder direkt im Terminal:
-   * **Per `scp` (entpackten Theme-Ordner kopieren):**
-     ```bash
-     ssh root@192.168.2.1 "mkdir -p /data/themes/mein_theme"
-     scp -r ./mein_theme/* root@192.168.2.1:/data/themes/mein_theme/
-     ```
-   * **Oder per `tar` über SSH (in einem Schritt):**
-     ```bash
-     tar -cf - -C ./mein_theme . | ssh root@192.168.2.1 "mkdir -p /data/themes/mein_theme && /data/busybox tar -xf - -C /data/themes/mein_theme"
-     ```
-3. Öffne auf der Fernbedienung **Einstellungen → Display → Designs**, wähle dein Design aus und stelle **Symbolvorrang** auf **Design**, damit eigene `activities/<id>.png`- und `devices/<id>.png`-Grafiken verwendet werden.
+
+Theme auf der Fernbedienung installieren
+
+1. Exportiere dein Theme im Tab Export als .zip-Archiv und entpacke es (z. B. nach mein_theme/).
+2. Verbinde deine Harmony-Fernbedienung per Micro-USB mit dem PC (192.168.2.1) und installiere das Theme entweder über das mitgelieferte PowerShell-Skript install_theme.ps1 (falls Windows Smart App Control das Skript blockiert, stattdessen Get-Content .\install_theme.ps1 -Raw | Invoke-Expression ausführen) oder direkt im Terminal:
+	• Per klassischem scp -O (entpackten Theme-Ordner kopieren; -O wird benötigt, da Dropbear kein SFTP unterstützt)
+```bash
+ssh root@192.168.2.1 "mkdir -p /data/themes/mein_theme"
+scp -O -r ./mein_theme/* root@192.168.2.1:/data/themes/mein_theme/
+```
+• Oder per tar über SSH (in einem Schritt)
+```bash
+tar -cf - -C ./mein_theme . | ssh root@192.168.2.1 "mkdir -p /data/themes/mein_theme && tar -xf - -C /data/themes/mein_theme && sync"
+```
+3. Öffne auf der Fernbedienung Einstellungen → Display → Designs, wähle dein Design aus und stelle Symbolvorrang auf Design, damit eigene activities/<id>.png- und devices/<id>.png-Grafiken verwendet werden.
 
 ### Lokal starten (Entwicklung)
 ```bash
@@ -87,19 +89,21 @@ Customise colours, wallpapers, textured activity tiles, per-item artwork, and la
 * **Live Preview:**
   * Uses the compiled WebAssembly renderer (`remote_render.wasm`) for pixel-accurate previews of all remote screens (with an automatic HTML5 canvas fallback for the Home screen when `.wasm` binaries are not present).
 
-### Installing a Theme on the Remote
-1. Export your theme as a `.zip` archive from the **Export** tab and extract it (e.g. to `my_theme/`).
-2. Connect your Harmony remote to your PC over USB (`192.168.2.1`) and install it using either the included **`install_theme.ps1`** script or directly from your terminal:
-   * **Using `scp` (copy extracted theme folder):**
-     ```bash
-     ssh root@192.168.2.1 "mkdir -p /data/themes/my_theme"
-     scp -r ./my_theme/* root@192.168.2.1:/data/themes/my_theme/
-     ```
-   * **Or streaming via `tar` over SSH:**
-     ```bash
-     tar -cf - -C ./my_theme . | ssh root@192.168.2.1 "mkdir -p /data/themes/my_theme && /data/busybox tar -xf - -C /data/themes/my_theme"
-     ```
-3. On the remote, open **Settings → Display → Themes**, select your theme, and set **Icon priority** to **Theme** so custom `activities/<id>.png` and `devices/<id>.png` artwork is used.
+
+Installing a Theme on the Remote
+
+1. Export your theme as a .zip archive from the Export tab and extract it (e.g. to my_theme/).
+2. Connect your Harmony remote to your PC over USB (192.168.2.1) and install it using either the included install_theme.ps1 script (if Windows Smart App Control blocks the script, run Get-Content .\install_theme.ps1 -Raw | Invoke-Expression instead) or directly from your terminal:
+	• Using legacy scp -O (copy extracted theme folder; -O is required because Dropbear does not support SFTP)
+```bash
+ssh root@192.168.2.1 "mkdir -p /data/themes/my_theme"
+scp -O -r ./my_theme/* root@192.168.2.1:/data/themes/my_theme/
+```
+• Or streaming via tar over SSH
+```bash
+tar -cf - -C ./my_theme . | ssh root@192.168.2.1 "mkdir -p /data/themes/my_theme && tar -xf - -C /data/themes/my_theme && sync"
+```
+3. On the remote, open Settings → Display → Themes, select your theme, and set Icon priority to Theme so custom activities/<id>.png and devices/<id>.png artwork is used.
 
 ### Local Development
 ```bash
