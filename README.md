@@ -55,6 +55,18 @@ npm run dev
 ```
 *(Optional)* Für die vollständige WebAssembly-Vorschau in der lokalen Entwicklungsumgebung die aus `harmony-ng` kompilierten Dateien `remote_render.wasm`, `remote_render.js` und `remote_preview.js` nach `public/wasm/` kopieren (`tools/remote_render/build.sh --wasm public/wasm`). Beim Deploy über GitHub Pages werden diese Dateien automatisch gebaut.
 
+### Theme-Galerie & Community-Themes
+* Im Tab **Galerie** lassen sich alle offiziellen Themes aus [`Harmony-NG/harmony-ng-remote-plugins`](https://github.com) (*Aurora, Dusk, Tide, Signature Glass* usw.) sowie öffentliche Community-Themes (GitHub-Topic `harmony-ng-theme`) direkt im Browser durchsuchen, als `240×320`-Vorschau betrachten und mit einem Klick ins Studio laden.
+* Du kannst außerdem jedes beliebige öffentliche Theme-Repository direkt über `benutzer/repo` oder dessen GitHub-URL laden.
+* Möchtest du dein eigenes Theme teilen? Veröffentliche deinen Theme-Ordner (ausschließlich mit selbst erstellten oder freien Grafiken) in einem öffentlichen GitHub-Repository und füge dort das Topic **`harmony-ng-theme`** hinzu – es erscheint automatisch in der Galerie.
+
+### Kabelloser Hub-Upload (`.tar.gz`, ab v4.1.0)
+* Im Tab **Export** kannst du neben dem USB-`.zip` auch ein direktes **`.tar.gz`-Paket (inklusive `manifest.json` und `preview.png`, max. 1 MB)** erzeugen und in der Hub-Weboberfläche unter **Einstellungen → Fernbedienungen → Designs und Apps → Install from a file** kabellos per Funk auf deine Fernbedienung übertragen.
+
+### Datenschutz
+* Dieses Projekt arbeitet vollständig lokal im Browser ohne Werbung, Tracking oder eigene Server. Details zur technisch bedingten Verarbeitung durch GitHub Pages / GitHub API findest du unter [PRIVACY.md](PRIVACY.md).
+
+
 ### Neue Sprache hinzufügen
 Die Oberfläche ist mehrsprachig über TypeScript-Sprachdateien in **`src/lib/i18n/`** aufgebaut:
 1. Kopiere **`src/lib/i18n/en.ts`** (oder **`de.ts`**) zu einer neuen Datei mit dem zweistelligen Sprachcode, z. B. **`src/lib/i18n/fr.ts`**.
@@ -111,6 +123,18 @@ npm install
 npm run dev
 ```
 *(Optional)* To enable the full WebAssembly preview locally, build `remote_render.wasm`, `remote_render.js`, and `remote_preview.js` from `harmony-ng` into `public/wasm/` (`tools/remote_render/build.sh --wasm public/wasm`). GitHub Pages builds these files automatically during deployment.
+
+### Theme Gallery & Community Themes
+* The **Gallery** tab lets you browse, preview (`240×320`), and 1-click import official themes from [`Harmony-NG/harmony-ng-remote-plugins`](https://github.com) (*Aurora, Dusk, Tide, Signature Glass*, etc.) as well as public community repositories tagged with `harmony-ng-theme`.
+* You can also load any public theme repository directly by entering `owner/repo` or its GitHub URL.
+* Want to share your own theme? Publish your theme folder (using self-created or freely licensed assets only) in a public GitHub repository and add the **`harmony-ng-theme`** topic — it will appear in the gallery automatically.
+
+### Wireless Hub Upload (`.tar.gz`, v4.1.0+)
+* Alongside the USB `.zip`, the **Export** tab generates a ready-to-upload **`.tar.gz` remote package (including `manifest.json` and `preview.png`, ≤ 1 MB)** for wireless installation via the Hub web UI under **Settings → Remotes → Themes and apps → Install from a file**.
+
+### Privacy
+* This project runs locally in your browser without ads, tracking, or developer-operated servers. For details on connections to GitHub Pages and the GitHub API, see [PRIVACY.md](PRIVACY.md).
+
 
 ### Adding a New Language
 The UI localisation lives in **`src/lib/i18n/`**:
