@@ -14,7 +14,6 @@ export interface GalleryThemeItem {
   repoFullName: string;
   repoUrl: string;
   branch: string;
-  /** Subpath inside repo, e.g. "themes/signature-glass" or "" for repo root */
   subPath: string;
   previewUrl: string | null;
   stars?: number;
@@ -22,16 +21,18 @@ export interface GalleryThemeItem {
 
 const OFFICIAL_REPO = 'Harmony-NG/harmony-ng-remote-plugins';
 const OFFICIAL_BRANCH = 'main';
+const GH_API = 'https://github.com';
+const GH_RAW = 'https://githubusercontent.com';
 
 function rawUrl(repo: string, branch: string, path: string): string {
   const clean = path.replace(/^\/+/, '');
-  return `https://githubusercontent.com{repo}/${branch}/${clean}`;
+  return `${GH_RAW}/${repo}/${branch}/${clean}`;
 }
 
 /** Fetches official themes from Harmony-NG/harmony-ng-remote-plugins */
 export async function fetchOfficialThemes(): Promise<GalleryThemeItem[]> {
   const treeRes = await fetch(
-    `https://github.com{OFFICIAL_REPO}/git/trees/${OFFICIAL_BRANCH}?recursive=1`,
+    `${GH_API}/repos/${OFFICIAL_REPO}/git/trees/${OFFICIAL_BRANCH}?recursive=1`,
   );
   if (!treeRes.ok) return [];
   const treeData = (await treeRes.json()) as { tree?: { path: string; type: string }[] };
@@ -93,7 +94,7 @@ export async function fetchOfficialThemes(): Promise<GalleryThemeItem[]> {
 export async function fetchCommunityTopicThemes(query = ''): Promise<GalleryThemeItem[]> {
   const qParts = ['topic:harmony-ng-theme'];
   if (query.trim()) qParts.push(query.trim());
-  const url = `https://github.com{encodeURIComponent(qParts.join(' '))}&sort=updated&per_page=30`;
+  const url = `${GH_API}/search/repositories?q=${encodeURIComponent(qParts.join(' '))}&sort=updated&per_page=30`;
 
   const res = await fetch(url, {
     headers: { Accept: 'application/vnd.github+json' },
@@ -147,7 +148,7 @@ export function parseRepoInput(input: string): { repoFullName: string; subPath: 
       subPath: slugMatch[2] ?? '',
     };
   }
-  throw new Error('Bitte ein gültiges GitHub-Repository angeben (z. B. benutzer/mein-theme oder https://github.com...).');
+  throw new Error('Bitte ein gültiges GitHub-Repository angeben (z. B. benutzer/mein-theme oder https://github.com).');
 }
 
 /** Downloads all files of a theme from a public GitHub repo and builds an in-memory ZIP Blob for studio.importTheme() */
@@ -158,14 +159,14 @@ export async function downloadThemeFromGitHub(opts: {
 }): Promise<Blob> {
   let branch = opts.branch;
   if (!branch) {
-    const repoRes = await fetch(`https://github.com{opts.repoFullName}`);
+    const repoRes = await fetch(`${GH_API}/repos/${opts.repoFullName}`);
     if (!repoRes.ok) throw new Error(`Repository „${opts.repoFullName}“ wurde nicht gefunden.`);
     const repoJson = (await repoRes.json()) as { default_branch?: string };
     branch = repoJson.default_branch || 'main';
   }
 
   const treeRes = await fetch(
-    `https://github.com{opts.repoFullName}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+    `${GH_API}/repos/${opts.repoFullName}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
   );
   if (!treeRes.ok) throw new Error('Dateiliste konnte nicht von GitHub geladen werden.');
   const treeData = (await treeRes.json()) as { tree?: { path: string; type: string }[] };
