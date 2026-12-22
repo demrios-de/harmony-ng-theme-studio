@@ -216,10 +216,12 @@ export async function buildHubTarGz(opts: {
 
   const tarBytes = buildTar(pkgFiles);
   const cs = new CompressionStream('gzip');
+  const gzPromise = new Response(cs.readable).arrayBuffer();
   const writer = cs.writable.getWriter();
-  await writer.write(tarBytes as unknown as BufferSource);
-  await writer.close();
-  const gzBuf = await new Response(cs.readable).arrayBuffer();
+  void writer.write(tarBytes as unknown as BufferSource);
+  void writer.close();
+  const gzBuf = await gzPromise;
+
 
   if (gzBuf.byteLength > HUB_PKG_LIMITS.maxCompressedBytes) {
     throw new Error(
