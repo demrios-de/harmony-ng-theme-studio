@@ -21,8 +21,8 @@ export interface GalleryThemeItem {
 
 const OFFICIAL_REPO = 'Harmony-NG/harmony-ng-remote-plugins';
 const OFFICIAL_BRANCH = 'main';
-const GH_API = 'https://github.com';
-const GH_RAW = 'https://githubusercontent.com';
+const GH_API = 'https://api.github.com';
+const GH_RAW = 'https://raw.githubusercontent.com';
 
 function rawUrl(repo: string, branch: string, path: string): string {
   const clean = path.replace(/^\/+/, '');
