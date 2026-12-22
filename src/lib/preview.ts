@@ -57,13 +57,24 @@ function guessKeyword(label: string): string {
   return 'watchtv';
 }
 
+function guessDeviceType(label: string): string {
+  const s = label.toLowerCase();
+  if (s.includes('tv') || s.includes('fernseher') || s.includes('oled') || s.includes('lg') || s.includes('samsung') || s.includes('sony')) return 'Television';
+  if (s.includes('avr') || s.includes('denon') || s.includes('yamaha') || s.includes('onkyo') || s.includes('soundbar') || s.includes('verstärker') || s.includes('amp')) return 'Amplifier';
+  if (s.includes('ps5') || s.includes('playstation') || s.includes('xbox') || s.includes('switch') || s.includes('nintendo')) return 'GameConsole';
+  if (s.includes('sky') || s.includes('vu+') || s.includes('dreambox') || s.includes('sat') || s.includes('receiver')) return 'SetTopBox';
+  if (s.includes('dvd') || s.includes('bluray') || s.includes('blu-ray') || s.includes('apple') || s.includes('shield') || s.includes('fire')) return 'MediaPlayer';
+  if (s.includes('hue') || s.includes('licht') || s.includes('light')) return 'Light';
+  return 'Television';
+}
+
 function buildRemoteConfig(hub?: HubConfig) {
   if (!hub || (!hub.activities.length && !hub.devices.length)) return DEMO;
   const activities = hub.activities.length
     ? hub.activities.map((a) => ({ id: a.id, name: a.label, icon: guessKeyword(a.label) }))
     : DEMO.activities;
   const devices = hub.devices.length
-    ? hub.devices.map((d) => ({ id: d.id, name: d.label, type: 'Device' }))
+    ? hub.devices.map((d) => ({ id: d.id, name: d.label, type: guessDeviceType(d.label) }))
     : DEMO.devices;
   return { activities, devices, remoteMap: {} };
 }
@@ -312,3 +323,4 @@ function well(
     ctx.setLineDash([]);
   }
 }
+

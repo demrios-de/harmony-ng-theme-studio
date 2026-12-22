@@ -29,6 +29,18 @@ function toEntry(raw: unknown, isActivity: boolean): HubEntry | null {
   return { id, label };
 }
 
+function looksLikeDeviceArray(arr: unknown[]): boolean {
+  const first = arr.find((x) => x && typeof x === 'object') as Record<string, unknown> | undefined;
+  if (!first) return false;
+  return (
+    'deviceType' in first ||
+    'manufacturer' in first ||
+    'model' in first ||
+    'deviceId' in first ||
+    'transport' in first
+  );
+}
+
 function pickArray(obj: unknown, keys: string[]): unknown[] {
   if (Array.isArray(obj)) return obj;
   if (!obj || typeof obj !== 'object') return [];
@@ -53,19 +65,31 @@ function dedupeSort(items: HubEntry[]): HubEntry[] {
   return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
 }
 
-export function parseHubConfig(input: unknown): HubConfig {
+export function parseHubConfig(input: unknown, existing?: HubConfig): HubConfig {
   const data = typeof input === 'string' ? JSON.parse(input) : input;
-  const activities = dedupeSort(
-    pickArray(data, ['activities', 'activity'])
-      .map((x) => toEntry(x, true))
-      .filter((x): x is HubEntry => x !== null),
+
+  let rawActs: unknown[] = [];
+  let rawDevs: unknown[] = [];
+
+  if (Array.isArray(data)) {
+    if (looksLikeDeviceArray(data)) rawDevs = data;
+    else rawActs = data;
+  } else {
+    rawActs = pickArray(data, ['activities', 'activity']);
+    rawDevs = pickArray(data, ['devices', 'device']);
+  }
+
+  const parsedActs = dedupeSort(
+    rawActs.map((x) => toEntry(x, true)).filter((x): x is HubEntry => x !== null),
   );
-  const devices = dedupeSort(
-    pickArray(data, ['devices', 'device'])
-      .map((x) => toEntry(x, false))
-      .filter((x): x is HubEntry => x !== null),
+  const parsedDevs = dedupeSort(
+    rawDevs.map((x) => toEntry(x, false)).filter((x): x is HubEntry => x !== null),
   );
-  return { activities, devices };
+
+  return {
+    activities: parsedActs.length ? parsedActs : (existing?.activities ?? []),
+    devices: parsedDevs.length ? parsedDevs : (existing?.devices ?? []),
+  };
 }
 
 export function saveHubConfig(cfg: HubConfig): void {

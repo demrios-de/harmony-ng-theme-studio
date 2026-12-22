@@ -1,5 +1,4 @@
-// Export (ZIP with the theme folder and install scripts) and import of an existing theme ZIP.
-// Kept apart from the editor so it can later be adapted to the v4.1 remote plugin format.
+// Export (USB-ZIP with install scripts AND v4.1+ wireless Hub .tar.gz plugin package) and import.
 import JSZip from 'jszip';
 import { parseThemeJson, type ParsedTheme } from './theme';
 
@@ -23,19 +22,17 @@ echo "Theme ${dir} installiert. In den Einstellungen der Fernbedienung auswähle
 }
 
 export function installScriptPs1(dir: string): string {
-  // The tar goes through a file and Start-Process redirection: PowerShell 5.1 pipes would
-  // re-encode binary data
   return `# Installiert das Theme "${dir}" auf der Fernbedienung (nach /data/themes/${dir}).
-# Aufruf: .\\install_theme.ps1 -HostAddress <ADRESSE-DER-FERNBEDIENUNG>
-param([Parameter(Mandatory = $true)][string]$HostAddress)
+# Hinweis: Falls Windows Smart App Control das Skript blockiert:
+#   Get-Content .\\install_theme.ps1 -Raw | Invoke-Expression
+param([string]$HostAddress = "192.168.2.1")
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $tar = Join-Path $env:TEMP 'harmony_theme_${dir}.tar'
-tar -cf $tar '${dir}'
-$remote = '"${REMOTE_CMD}"'
-$p = Start-Process -FilePath ssh -ArgumentList @("root@$HostAddress", $remote) -RedirectStandardInput $tar -NoNewWindow -Wait -PassThru
+tar.exe -cf $tar -C '${dir}' .
+scp.exe -O $tar "root@\${HostAddress}:/tmp/harmony_theme_${dir}.tar"
 Remove-Item $tar
-if ($p.ExitCode -ne 0) { throw "ssh endete mit Code $($p.ExitCode)" }
+ssh.exe "root@$HostAddress" "mkdir -p /data/themes/${dir} && tar -xf /tmp/harmony_theme_${dir}.tar -C /data/themes/${dir} && rm -f /tmp/harmony_theme_${dir}.tar && sync"
 Write-Host "Theme ${dir} installiert. In den Einstellungen der Fernbedienung auswählen."
 `;
 }
@@ -52,6 +49,191 @@ export async function buildZip(dir: string, files: ThemeFile[]): Promise<Blob> {
     compressionOptions: { level: 9 },
   });
 }
+
+// ----------------------------------------------------------------- v4.1+ Hub .tar.gz package
+
+export const RESERVED_PLUGIN_IDS = new Set([
+  'classic',
+  'colourful',
+  'dark',
+  'light',
+  'original',
+  'icons',
+  'custom',
+  'aurora',
+  'dusk',
+  'tide',
+  'original-aurora',
+  'original-dusk',
+  'original-tide',
+]);
+
+export const HUB_PKG_LIMITS = {
+  maxCompressedBytes: 1024 * 1024, // 1 MB
+  maxUnpackedBytes: 3 * 1024 * 1024, // 3 MB
+  maxFiles: 160,
+  maxJsonBytes: 64 * 1024,
+} as const;
+
+export function sanitizePluginId(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 16)
+    .replace(/-+$/g, '');
+}
+
+export function validatePluginPackage(
+  id: string,
+  name: string,
+  version: string,
+  files: ThemeFile[],
+): string[] {
+  const errors: string[] = [];
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,14}[a-z0-9])?$/.test(id)) {
+    errors.push('Paket-ID muss 1–16 Zeichen lang sein (nur a–z, 0–9 und „-“, nicht am Anfang/Ende).');
+  }
+  if (RESERVED_PLUGIN_IDS.has(id)) {
+    errors.push(`Die Paket-ID „${id}“ ist von der Firmware reserviert.`);
+  }
+  const nameBytes = new TextEncoder().encode(name.trim()).length;
+  if (nameBytes < 1 || nameBytes > 40) {
+    errors.push('Theme-Name muss 1–40 Bytes (UTF-8) lang sein.');
+  }
+  if (!/^(?:0|[1-9]\d{0,2})\.(?:0|[1-9]\d{0,2})\.(?:0|[1-9]\d{0,2})$/.test(version.trim())) {
+    errors.push('Version muss das Format x.y.z haben (z. B. 1.0.0, Zahlen 0–255).');
+  } else {
+    const parts = version.trim().split('.').map(Number);
+    if (parts.some((n) => n > 255)) errors.push('Versionsnummern dürfen maximal 255 sein.');
+  }
+  if (files.length > HUB_PKG_LIMITS.maxFiles) {
+    errors.push(`Zu viele Dateien (${files.length} von max. ${HUB_PKG_LIMITS.maxFiles}).`);
+  }
+  const unpacked = files.reduce((sum, f) => sum + f.data.length, 0);
+  if (unpacked > HUB_PKG_LIMITS.maxUnpackedBytes) {
+    errors.push(`Entpackte Gesamtgröße überschreitet 3 MB (${(unpacked / 1024 / 1024).toFixed(2)} MB).`);
+  }
+  for (const f of files) {
+    if (f.path.split('/').length > 4) {
+      errors.push(`Pfad zu tief (max. 4 Ebenen): ${f.path}`);
+    }
+    if (f.path.endsWith('.json') && f.data.length > HUB_PKG_LIMITS.maxJsonBytes) {
+      errors.push(`JSON-Datei größer als 64 KB: ${f.path}`);
+    }
+  }
+  return errors;
+}
+
+function buildTar(entries: ThemeFile[]): Uint8Array {
+  const enc = new TextEncoder();
+  const blocks: Uint8Array[] = [];
+  const dirSet = new Set<string>();
+
+  // Collect parent directories so tar has explicit directory entries
+  for (const e of entries) {
+    const parts = e.path.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      dirSet.add(parts.slice(0, i).join('/') + '/');
+    }
+  }
+
+  const writeHeader = (name: string, size: number, isDir: boolean) => {
+    const hdr = new Uint8Array(512);
+    const nameBytes = enc.encode(name);
+    if (nameBytes.length > 99) throw new Error(`Dateipfad zu lang für TAR: ${name}`);
+    hdr.set(nameBytes, 0);
+    hdr.set(enc.encode(isDir ? '0000755\0' : '0000644\0'), 100);
+    hdr.set(enc.encode('0000000\0'), 108);
+    hdr.set(enc.encode('0000000\0'), 116);
+    hdr.set(enc.encode(size.toString(8).padStart(11, '0') + '\0'), 124);
+    const mtime = Math.floor(Date.now() / 1000);
+    hdr.set(enc.encode(mtime.toString(8).padStart(11, '0') + '\0'), 136);
+    hdr.set(enc.encode('        '), 148); // checksum placeholder
+    hdr[156] = isDir ? 53 : 48; // '5' dir, '0' file
+    hdr.set(enc.encode('ustar\0'), 257);
+    hdr.set(enc.encode('00'), 263);
+
+    let sum = 0;
+    for (let i = 0; i < 512; i++) sum += hdr[i];
+    hdr.set(enc.encode(sum.toString(8).padStart(6, '0') + '\0 '), 148);
+    blocks.push(hdr);
+  };
+
+  for (const d of [...dirSet].sort()) {
+    writeHeader(d, 0, true);
+  }
+  for (const e of entries) {
+    writeHeader(e.path, e.data.length, false);
+    blocks.push(e.data);
+    const rem = e.data.length % 512;
+    if (rem !== 0) blocks.push(new Uint8Array(512 - rem));
+  }
+  blocks.push(new Uint8Array(1024)); // EOF two zero blocks
+
+  const total = blocks.reduce((n, b) => n + b.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const b of blocks) {
+    out.set(b, off);
+    off += b.length;
+  }
+  return out;
+}
+
+export async function buildHubTarGz(opts: {
+  id: string;
+  name: string;
+  version: string;
+  files: ThemeFile[];
+  previewPng?: Uint8Array | null;
+}): Promise<{ blob: Blob; size: number }> {
+  const manifest = {
+    target: 'remote',
+    type: 'theme',
+    api: 1,
+    id: opts.id,
+    name: opts.name.trim(),
+    version: opts.version.trim(),
+    theme_api: 1,
+    min_harmony_version: '4.1.0',
+  };
+
+  const pkgFiles: ThemeFile[] = [
+    { path: 'manifest.json', data: new TextEncoder().encode(JSON.stringify(manifest, null, 2) + '\n') },
+    ...opts.files.filter((f) => f.path !== 'manifest.json' && f.path !== 'preview.png'),
+  ];
+  if (opts.previewPng) {
+    pkgFiles.push({ path: 'preview.png', data: opts.previewPng });
+  }
+
+  const errors = validatePluginPackage(opts.id, opts.name, opts.version, pkgFiles);
+  if (errors.length) throw new Error(errors.join(' '));
+
+  if (typeof CompressionStream === 'undefined') {
+    throw new Error('Dieser Browser unterstützt CompressionStream("gzip") nicht.');
+  }
+
+  const tarBytes = buildTar(pkgFiles);
+  const cs = new CompressionStream('gzip');
+  const writer = cs.writable.getWriter();
+  await writer.write(tarBytes as unknown as BufferSource);
+  await writer.close();
+  const gzBuf = await new Response(cs.readable).arrayBuffer();
+
+  if (gzBuf.byteLength > HUB_PKG_LIMITS.maxCompressedBytes) {
+    throw new Error(
+      `Das fertige .tar.gz ist ${(gzBuf.byteLength / 1024).toFixed(0)} KB groß – maximal erlaubt sind 1.024 KB (1 MB) für die Funkübertragung.`,
+    );
+  }
+
+  return {
+    blob: new Blob([gzBuf], { type: 'application/gzip' }),
+    size: gzBuf.byteLength,
+  };
+}
+
+// ----------------------------------------------------------------- ZIP import
 
 export interface ImportedTheme {
   dir: string;

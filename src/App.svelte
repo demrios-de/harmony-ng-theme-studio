@@ -42,13 +42,14 @@
     if (!file) return;
     hubError = '';
     try {
-      const parsed = parseHubConfig(await file.text());
+      const parsed = parseHubConfig(await file.text(), hub);
       hub = parsed;
       saveHubConfig(parsed);
     } catch {
       hubError = m.hub.parseError;
     }
   }
+
 
   async function onFetchHub() {
     hubBusy = true;

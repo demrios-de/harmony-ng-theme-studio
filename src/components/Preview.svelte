@@ -16,6 +16,12 @@
   let error = $state('');
   let tick = $state(0);
 
+  const maxSelect = $derived(
+    view === 'devices'
+      ? Math.max(1, hub.devices.length - 1)
+      : Math.max(3, hub.activities.length - 1),
+  );
+
   const images = new Map<string, HTMLImageElement>();
 
   function iconImages(): Record<string, HTMLImageElement> {
@@ -70,8 +76,9 @@
   function draw(): void {
     if (!canvas) return;
     try {
+      const clampedSelect = Math.min(select, maxSelect);
       if (wasm) {
-        renderWasm(wasm, canvas, 'studio-preview', studio.files, { view, select, battery }, hub);
+        renderWasm(wasm, canvas, 'studio-preview', studio.files, { view, select: clampedSelect, battery }, hub);
       } else {
         const w = studio.wallpaper;
         renderMock(
@@ -93,7 +100,7 @@
               : null,
             icons: iconImages(),
           },
-          { view, select, battery },
+          { view, select: clampedSelect, battery },
         );
       }
       if (rgb565) applyRgb565(canvas);
@@ -122,13 +129,21 @@
 
   <div class="views">
     {#each VIEWS as v (v.id)}
-      <button class:active={view === v.id} onclick={() => (view = v.id)}>{v.label}</button>
+      <button
+        class:active={view === v.id}
+        onclick={() => {
+          view = v.id;
+          select = 0;
+        }}
+      >
+        {v.label}
+      </button>
     {/each}
   </div>
 
   <label class="field">
-    <span>Ausgewählter Eintrag: {select + 1}</span>
-    <input type="range" min="0" max={Math.max(3, hub.activities.length - 1)} bind:value={select} />
+    <span>Ausgewählter Eintrag: {Math.min(select, maxSelect) + 1}</span>
+    <input type="range" min="0" max={maxSelect} bind:value={select} />
   </label>
   <label class="field">
     <span>Akku: {battery} %</span>
