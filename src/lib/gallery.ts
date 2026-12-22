@@ -1,8 +1,11 @@
 // Decentralized Community Theme Gallery:
 // 1. Official themes from Harmony-NG/harmony-ng-remote-plugins
 // 2. Automatic GitHub topic discovery (topic:harmony-ng-theme)
-// 3. Direct import from any public GitHub repository (owner/repo or URL)
+// 3. Automatic live 240x320 thumbnail rendering when preview.png is missing
 import JSZip from 'jszip';
+import { CLASSIC_PALETTE, parseThemeJson } from './theme';
+import { renderMock, SCREEN_H, SCREEN_W } from './preview';
+import { loadSource } from './image';
 
 export interface GalleryThemeItem {
   key: string;
@@ -24,9 +27,83 @@ const OFFICIAL_BRANCH = 'main';
 const GH_API = 'https://api.github.com';
 const GH_RAW = 'https://raw.githubusercontent.com';
 
-function rawUrl(repo: string, branch: string, path: string): string {
+export function rawUrl(repo: string, branch: string, path: string): string {
   const clean = path.replace(/^\/+/, '');
   return `${GH_RAW}/${repo}/${branch}/${clean}`;
+}
+
+/** Renders a 240x320 preview PNG data URL from a theme's theme.json (and optional wallpaper/tile) */
+export async function renderRepoThumbnail(item: GalleryThemeItem): Promise<string | null> {
+  try {
+    const base = item.subPath ? item.subPath.replace(/^\/+|\/+$/g, '') + '/' : '';
+    const jsonRes = await fetch(rawUrl(item.repoFullName, item.branch, `${base}theme.json`));
+    if (!jsonRes.ok) return null;
+    const parsed = parseThemeJson(await jsonRes.text());
+
+    const palette = { ...CLASSIC_PALETTE, ...parsed.palette };
+    let wpSource = null;
+    if (parsed.wallpaper && parsed.wallpaper !== 'none') {
+      try {
+        const wpRes = await fetch(rawUrl(item.repoFullName, item.branch, `${base}${parsed.wallpaper}`));
+        if (wpRes.ok) wpSource = await loadSource(await wpRes.blob());
+      } catch {
+        // Ignore optional wallpaper error
+      }
+    }
+
+    let tileImg: HTMLImageElement | null = null;
+    if (parsed.gridStyle === 'textured') {
+      try {
+        const tRes = await fetch(rawUrl(item.repoFullName, item.branch, `${base}grid/tile.png`));
+        if (tRes.ok) {
+          const url = URL.createObjectURL(await tRes.blob());
+          tileImg = await new Promise<HTMLImageElement | null>((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => resolve(null);
+            img.src = url;
+          });
+        }
+      } catch {
+        // Ignore optional tile error
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = SCREEN_W;
+    canvas.height = SCREEN_H;
+    renderMock(
+      canvas,
+      {
+        palette,
+        layout: parsed.layout ?? 'list',
+        navigation: parsed.navigation ?? 'default',
+        rows: parsed.rows ?? 'default',
+        wallpaper: {
+          source: wpSource,
+          crop: { cx: 0.5, cy: 0.5, zoom: 1 },
+          dim: 0,
+          png: wpSource !== null,
+        },
+        footerOpacity: parsed.footerOpacity ?? 100,
+        textured: tileImg
+          ? {
+              tile: tileImg,
+              offsetY: parsed.gridIconOffsetY ?? 0,
+              uppercase: parsed.gridUppercase ?? false,
+              labels: Object.fromEntries(parsed.gridLabels.map((l) => [l.id, l.label])),
+            }
+          : null,
+        icons: {},
+      },
+      { view: 'activities', select: 0, battery: 85 },
+    );
+
+    if (tileImg?.src.startsWith('blob:')) URL.revokeObjectURL(tileImg.src);
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null;
+  }
 }
 
 /** Fetches official themes from Harmony-NG/harmony-ng-remote-plugins */
@@ -69,9 +146,7 @@ export async function fetchOfficialThemes(): Promise<GalleryThemeItem[]> {
 
     const previewUrl = fileSet.has(`${base}/preview.png`)
       ? rawUrl(OFFICIAL_REPO, OFFICIAL_BRANCH, `${base}/preview.png`)
-      : fileSet.has(`${base}/wallpaper.png`)
-        ? rawUrl(OFFICIAL_REPO, OFFICIAL_BRANCH, `${base}/wallpaper.png`)
-        : null;
+      : null;
 
     items.push({
       key: `official:${dir}`,
@@ -94,7 +169,7 @@ export async function fetchOfficialThemes(): Promise<GalleryThemeItem[]> {
 export async function fetchCommunityTopicThemes(query = ''): Promise<GalleryThemeItem[]> {
   const qParts = ['topic:harmony-ng-theme'];
   if (query.trim()) qParts.push(query.trim());
-  const url = `${GH_API}/search/repositories?q=${encodeURIComponent(qParts.join(' '))}&sort=updated&per_page=30`;
+  const url = `${GH_API}/search/repositories?q=${encodeURIComponent(qParts.join(' '))}&sort=updated&per_page=100`;
 
   const res = await fetch(url, {
     headers: { Accept: 'application/vnd.github+json' },

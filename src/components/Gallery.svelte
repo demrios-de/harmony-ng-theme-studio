@@ -6,6 +6,7 @@
     fetchCommunityTopicThemes,
     fetchOfficialThemes,
     parseRepoInput,
+    renderRepoThumbnail,
     type GalleryThemeItem,
   } from '../lib/gallery';
 
@@ -13,13 +14,40 @@
 
   let official = $state<GalleryThemeItem[]>([]);
   let community = $state<GalleryThemeItem[]>([]);
+  let generatedThumbs = $state<Record<string, string>>({});
   let loadingOfficial = $state(true);
   let loadingCommunity = $state(true);
   let search = $state('');
+  let filterSource = $state<'all' | 'official' | 'community'>('all');
+  let pageSize = $state<number>(6);
+  let page = $state<number>(1);
   let customRepo = $state('');
   let busyKey = $state('');
   let status = $state('');
   let failed = $state(false);
+
+  const thumbStarted = new Set<string>();
+
+  async function ensureThumbs(items: GalleryThemeItem[]): Promise<void> {
+    for (const item of items) {
+      if (item.previewUrl || thumbStarted.has(item.key)) continue;
+      thumbStarted.add(item.key);
+      renderRepoThumbnail(item).then((dataUrl) => {
+        if (dataUrl) {
+          generatedThumbs = { ...generatedThumbs, [item.key]: dataUrl };
+        }
+      });
+    }
+  }
+
+  async function handleThumbError(item: GalleryThemeItem): Promise<void> {
+    if (thumbStarted.has(item.key)) return;
+    thumbStarted.add(item.key);
+    const dataUrl = await renderRepoThumbnail(item);
+    if (dataUrl) {
+      generatedThumbs = { ...generatedThumbs, [item.key]: dataUrl };
+    }
+  }
 
   async function loadAll(): Promise<void> {
     loadingOfficial = true;
@@ -50,25 +78,39 @@
 
   onMount(loadAll);
 
-  const filteredOfficial = $derived(
-    official.filter(
+  const allFiltered = $derived.by(() => {
+    const combined =
+      filterSource === 'official'
+        ? official
+        : filterSource === 'community'
+          ? community
+          : [...official, ...community];
+    const q = search.trim().toLowerCase();
+    if (!q) return combined;
+    return combined.filter(
       (t) =>
-        !search.trim() ||
-        t.name.toLowerCase().includes(search.toLowerCase()) ||
-        t.id.toLowerCase().includes(search.toLowerCase()) ||
-        t.description.toLowerCase().includes(search.toLowerCase()),
-    ),
+        t.name.toLowerCase().includes(q) ||
+        t.id.toLowerCase().includes(q) ||
+        t.author.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q),
+    );
+  });
+
+  const totalPages = $derived(
+    pageSize <= 0 ? 1 : Math.max(1, Math.ceil(allFiltered.length / pageSize)),
   );
 
-  const filteredCommunity = $derived(
-    community.filter(
-      (t) =>
-        !search.trim() ||
-        t.name.toLowerCase().includes(search.toLowerCase()) ||
-        t.author.toLowerCase().includes(search.toLowerCase()) ||
-        t.description.toLowerCase().includes(search.toLowerCase()),
-    ),
-  );
+  const safePage = $derived(Math.min(page, totalPages));
+
+  const visibleItems = $derived.by(() => {
+    if (pageSize <= 0) return allFiltered;
+    const start = (safePage - 1) * pageSize;
+    return allFiltered.slice(start, start + pageSize);
+  });
+
+  $effect(() => {
+    void ensureThumbs(visibleItems);
+  });
 
   async function openTheme(item: GalleryThemeItem): Promise<void> {
     busyKey = item.key;
@@ -123,9 +165,29 @@
   <input
     type="search"
     bind:value={search}
+    oninput={() => (page = 1)}
     placeholder="Themes durchsuchen (Name, Autor, Stichwort) …"
     aria-label="Themes durchsuchen"
   />
+  <select
+    bind:value={filterSource}
+    onchange={() => (page = 1)}
+    aria-label="Quelle filtern"
+  >
+    <option value="all">Alle ({official.length + community.length})</option>
+    <option value="official">Offiziell ({official.length})</option>
+    <option value="community">Community ({community.length})</option>
+  </select>
+  <select
+    bind:value={pageSize}
+    onchange={() => (page = 1)}
+    aria-label="Themes pro Seite"
+  >
+    <option value={6}>6 pro Seite</option>
+    <option value={12}>12 pro Seite</option>
+    <option value={24}>24 pro Seite</option>
+    <option value={0}>Alle anzeigen</option>
+  </select>
   <button onclick={loadAll} disabled={loadingOfficial || loadingCommunity}>Aktualisieren</button>
 </div>
 
@@ -146,28 +208,36 @@
 
 {#if status}<p class:problem={failed} class:ok={!failed} class="small">{status}</p>{/if}
 
-<h3>Offizielle Themes (<code>Harmony-NG/harmony-ng-remote-plugins</code>)</h3>
-{#if loadingOfficial}
-  <p class="muted small">Lade offizielle Themes …</p>
-{:else if filteredOfficial.length === 0}
-  <p class="muted small">Keine passenden offiziellen Themes gefunden.</p>
+{#if loadingOfficial && loadingCommunity}
+  <p class="muted small">Lade Themes von GitHub …</p>
+{:else if visibleItems.length === 0}
+  <p class="muted small">Keine passenden Themes gefunden.</p>
 {:else}
   <div class="cards">
-    {#each filteredOfficial as item (item.key)}
+    {#each visibleItems as item (item.key)}
+      {@const thumb = generatedThumbs[item.key] ?? item.previewUrl}
       <article class="card">
-        {#if item.previewUrl}
-          <img
-            class="thumb"
-            src={item.previewUrl}
-            alt={item.name}
-            loading="lazy"
-            onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')}
-          />
-        {/if}
+        <div class="thumb-wrap">
+          {#if thumb}
+            <img
+              class="thumb"
+              src={thumb}
+              alt={item.name}
+              loading="lazy"
+              onerror={() => handleThumbError(item)}
+            />
+          {:else}
+            <div class="thumb-placeholder muted small">Vorschau wird erzeugt …</div>
+          {/if}
+        </div>
         <div class="meta">
           <div class="title-row">
             <strong>{item.name}</strong>
-            <span class="badge">Offiziell</span>
+            {#if item.source === 'official'}
+              <span class="badge">Offiziell</span>
+            {:else}
+              <span class="muted small">von {item.author}</span>
+            {/if}
           </div>
           <p class="muted small desc">{item.description}</p>
           <div class="actions">
@@ -180,58 +250,37 @@
       </article>
     {/each}
   </div>
+
+  {#if pageSize > 0 && totalPages > 1}
+    <nav class="pager" aria-label="Seitennavigation">
+      <button disabled={safePage <= 1} onclick={() => (page = Math.max(1, safePage - 1))}>← Zurück</button>
+      <span class="muted small">
+        Seite {safePage} von {totalPages} ({allFiltered.length} Themes)
+      </span>
+      <button disabled={safePage >= totalPages} onclick={() => (page = Math.min(totalPages, safePage + 1))}>
+        Weiter →
+      </button>
+    </nav>
+  {/if}
 {/if}
 
-<h3>Community-Themes (GitHub-Topic <code>harmony-ng-theme</code>)</h3>
-<p class="muted small">
+<p class="muted small" style="margin-top:12px">
   Möchtest du dein eigenes Theme hier teilen? Veröffentliche es (mit selbst erstellten oder freien Grafiken) in einem
   öffentlichen GitHub-Repository und füge dort das Topic <code>harmony-ng-theme</code> hinzu – es erscheint hier
   automatisch.
 </p>
-{#if loadingCommunity}
-  <p class="muted small">Suche Community-Repositories auf GitHub …</p>
-{:else if filteredCommunity.length === 0}
-  <p class="muted small">Noch keine weiteren öffentlichen Repositories mit Topic <code>harmony-ng-theme</code> gefunden.</p>
-{:else}
-  <div class="cards">
-    {#each filteredCommunity as item (item.key)}
-      <article class="card">
-        {#if item.previewUrl}
-          <img
-            class="thumb"
-            src={item.previewUrl}
-            alt={item.name}
-            loading="lazy"
-            onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')}
-          />
-        {/if}
-        <div class="meta">
-          <div class="title-row">
-            <strong>{item.name}</strong>
-            <span class="muted small">von {item.author}</span>
-          </div>
-          <p class="muted small desc">{item.description}</p>
-          <div class="actions">
-            <button class="primary" disabled={busyKey !== ''} onclick={() => openTheme(item)}>
-              {busyKey === item.key ? 'Lade …' : 'Im Studio öffnen'}
-            </button>
-            <a class="link small" href={item.repoUrl} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </div>
-      </article>
-    {/each}
-  </div>
-{/if}
 
 <style>
   .toolbar {
     display: flex;
     gap: 8px;
+    flex-wrap: wrap;
     margin-bottom: 10px;
   }
 
   .toolbar input[type='search'] {
     flex: 1;
+    min-width: 180px;
   }
 
   .direct-box {
@@ -246,9 +295,9 @@
 
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
 
   .card {
@@ -260,12 +309,26 @@
     background: var(--bg);
   }
 
-  .thumb {
+  .thumb-wrap {
     width: 100%;
-    height: 150px;
-    object-fit: cover;
+    height: 180px;
+    background: #090b10;
     border-bottom: 1px solid var(--line);
-    background: #000;
+    display: grid;
+    place-items: center;
+  }
+
+  .thumb {
+    width: 120px;
+    height: 160px;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  .thumb-placeholder {
+    padding: 8px;
+    text-align: center;
   }
 
   .meta {
@@ -289,6 +352,7 @@
     border-radius: 10px;
     border: 1px solid var(--accent);
     color: var(--accent);
+    flex: none;
   }
 
   .desc {
@@ -302,6 +366,14 @@
     justify-content: space-between;
     gap: 8px;
     margin-top: 4px;
+  }
+
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 8px 0;
   }
 
   .link {
