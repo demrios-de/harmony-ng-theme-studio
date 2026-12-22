@@ -6,6 +6,7 @@
   import Tiles from './components/Tiles.svelte';
   import Icons from './components/Icons.svelte';
   import Export from './components/Export.svelte';
+  import Gallery from './components/Gallery.svelte';
   import Budget from './components/Budget.svelte';
   import LanguageSelect from './components/LanguageSelect.svelte';
   import { getMessages, loadLocale, formatMsg } from './lib/i18n';
@@ -32,10 +33,11 @@
     { id: 'tiles', label: m.tabs.tiles },
     { id: 'wallpaper', label: m.tabs.wallpaper },
     { id: 'icons', label: m.tabs.icons },
+    { id: 'gallery', label: locale === 'en' ? 'Gallery' : 'Galerie' },
     { id: 'export', label: m.tabs.export },
   ] as const);
 
-  let tab = $state<'colors' | 'layout' | 'tiles' | 'wallpaper' | 'icons' | 'export'>('colors');
+  let tab = $state<'colors' | 'layout' | 'tiles' | 'wallpaper' | 'icons' | 'gallery' | 'export'>('colors');
 
   async function onJsonUpload(e: Event) {
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
@@ -49,7 +51,6 @@
       hubError = m.hub.parseError;
     }
   }
-
 
   async function onFetchHub() {
     hubBusy = true;
@@ -126,6 +127,8 @@
       <Wallpaper />
     {:else if tab === 'icons'}
       <Icons hubActivities={hub.activities} hubDevices={hub.devices} {locale} />
+    {:else if tab === 'gallery'}
+      <Gallery onImported={() => (tab = 'colors')} />
     {:else}
       <Export />
     {/if}
