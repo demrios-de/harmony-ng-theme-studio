@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { studio } from '../lib/store.svelte';
+  import { getMessages, formatMsg } from '../lib/i18n';
   import {
     downloadThemeFromGitHub,
     fetchCommunityTopicThemes,
@@ -10,7 +11,15 @@
     type GalleryThemeItem,
   } from '../lib/gallery';
 
-  let { onImported }: { onImported?: () => void } = $props();
+  let {
+    onImported,
+    locale = 'de',
+  }: {
+    onImported?: () => void;
+    locale?: string;
+  } = $props();
+
+  const m = $derived(getMessages(locale));
 
   let official = $state<GalleryThemeItem[]>([]);
   let community = $state<GalleryThemeItem[]>([]);
@@ -123,7 +132,7 @@
         subPath: item.subPath,
       });
       await studio.importTheme(zipBlob);
-      status = `„${studio.label}“ geladen – du kannst es jetzt bearbeiten oder exportieren.`;
+      status = formatMsg(m.gallery.loadedMsg, { name: studio.label });
       onImported?.();
     } catch (e) {
       failed = true;
@@ -142,7 +151,7 @@
       const parsed = parseRepoInput(customRepo);
       const zipBlob = await downloadThemeFromGitHub(parsed);
       await studio.importTheme(zipBlob);
-      status = `„${studio.label}“ aus ${parsed.repoFullName} geladen.`;
+      status = formatMsg(m.gallery.loadedMsg, { name: studio.label });
       customRepo = '';
       onImported?.();
     } catch (e) {
@@ -154,64 +163,52 @@
   }
 </script>
 
-<h2>Theme-Galerie</h2>
-<p class="muted small">
-  Lade offizielle Harmony-NG-Themes oder öffentliche Community-Themes (GitHub-Topic <code>harmony-ng-theme</code>) mit einem
-  Klick direkt in den Editor und den Live-Simulator. Alle Dateien werden direkt im Browser aus dem jeweiligen öffentlichen
-  GitHub-Repository des Autors geladen.
-</p>
+<h2>{m.gallery.heading}</h2>
+<p class="muted small">{m.gallery.intro}</p>
 
 <div class="toolbar">
   <input
     type="search"
     bind:value={search}
     oninput={() => (page = 1)}
-    placeholder="Themes durchsuchen (Name, Autor, Stichwort) …"
-    aria-label="Themes durchsuchen"
+    placeholder={m.gallery.searchPlaceholder}
+    aria-label={m.gallery.searchPlaceholder}
   />
-  <select
-    bind:value={filterSource}
-    onchange={() => (page = 1)}
-    aria-label="Quelle filtern"
-  >
-    <option value="all">Alle ({official.length + community.length})</option>
-    <option value="official">Offiziell ({official.length})</option>
-    <option value="community">Community ({community.length})</option>
+  <select bind:value={filterSource} onchange={() => (page = 1)}>
+    <option value="all">{formatMsg(m.gallery.filterAll, { n: official.length + community.length })}</option>
+    <option value="official">{formatMsg(m.gallery.filterOfficial, { n: official.length })}</option>
+    <option value="community">{formatMsg(m.gallery.filterCommunity, { n: community.length })}</option>
   </select>
-  <select
-    bind:value={pageSize}
-    onchange={() => (page = 1)}
-    aria-label="Themes pro Seite"
-  >
-    <option value={6}>6 pro Seite</option>
-    <option value={12}>12 pro Seite</option>
-    <option value={24}>24 pro Seite</option>
-    <option value={0}>Alle anzeigen</option>
+  <select bind:value={pageSize} onchange={() => (page = 1)}>
+    <option value={6}>{formatMsg(m.gallery.perPage, { n: 6 })}</option>
+    <option value={12}>{formatMsg(m.gallery.perPage, { n: 12 })}</option>
+    <option value={24}>{formatMsg(m.gallery.perPage, { n: 24 })}</option>
+    <option value={0}>{m.gallery.showAll}</option>
   </select>
-  <button onclick={loadAll} disabled={loadingOfficial || loadingCommunity}>Aktualisieren</button>
+  <button onclick={loadAll} disabled={loadingOfficial || loadingCommunity}>{m.gallery.refresh}</button>
 </div>
 
 <div class="direct-box">
   <label class="field" style="flex:1;margin:0">
-    <span>Direkt aus einem öffentlichen GitHub-Repository laden</span>
+    <span>{m.gallery.directLabel}</span>
     <input
       type="text"
       bind:value={customRepo}
-      placeholder="z. B. benutzer/mein-theme oder https://github.com..."
+      placeholder={m.gallery.directPlaceholder}
       onkeydown={(e) => e.key === 'Enter' && openCustomRepo()}
     />
   </label>
   <button class="primary" disabled={!customRepo.trim() || busyKey !== ''} onclick={openCustomRepo}>
-    {busyKey === 'custom' ? 'Lade …' : 'Laden'}
+    {busyKey === 'custom' ? m.gallery.loading : m.gallery.load}
   </button>
 </div>
 
 {#if status}<p class:problem={failed} class:ok={!failed} class="small">{status}</p>{/if}
 
 {#if loadingOfficial && loadingCommunity}
-  <p class="muted small">Lade Themes von GitHub …</p>
+  <p class="muted small">{m.gallery.loadingRepos}</p>
 {:else if visibleItems.length === 0}
-  <p class="muted small">Keine passenden Themes gefunden.</p>
+  <p class="muted small">{m.gallery.empty}</p>
 {:else}
   <div class="cards">
     {#each visibleItems as item (item.key)}
@@ -227,22 +224,22 @@
               onerror={() => handleThumbError(item)}
             />
           {:else}
-            <div class="thumb-placeholder muted small">Vorschau wird erzeugt …</div>
+            <div class="thumb-placeholder muted small">{m.gallery.renderingThumb}</div>
           {/if}
         </div>
         <div class="meta">
           <div class="title-row">
             <strong>{item.name}</strong>
             {#if item.source === 'official'}
-              <span class="badge">Offiziell</span>
+              <span class="badge">{m.gallery.officialBadge}</span>
             {:else}
-              <span class="muted small">von {item.author}</span>
+              <span class="muted small">{formatMsg(m.gallery.byAuthor, { author: item.author })}</span>
             {/if}
           </div>
           <p class="muted small desc">{item.description}</p>
           <div class="actions">
             <button class="primary" disabled={busyKey !== ''} onclick={() => openTheme(item)}>
-              {busyKey === item.key ? 'Lade …' : 'Im Studio öffnen'}
+              {busyKey === item.key ? m.gallery.loading : m.gallery.openInStudio}
             </button>
             <a class="link small" href={item.repoUrl} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           </div>
@@ -252,23 +249,19 @@
   </div>
 
   {#if pageSize > 0 && totalPages > 1}
-    <nav class="pager" aria-label="Seitennavigation">
-      <button disabled={safePage <= 1} onclick={() => (page = Math.max(1, safePage - 1))}>← Zurück</button>
+    <nav class="pager">
+      <button disabled={safePage <= 1} onclick={() => (page = Math.max(1, safePage - 1))}>{m.gallery.prev}</button>
       <span class="muted small">
-        Seite {safePage} von {totalPages} ({allFiltered.length} Themes)
+        {formatMsg(m.gallery.pageInfo, { page: safePage, total: totalPages, count: allFiltered.length })}
       </span>
       <button disabled={safePage >= totalPages} onclick={() => (page = Math.min(totalPages, safePage + 1))}>
-        Weiter →
+        {m.gallery.next}
       </button>
     </nav>
   {/if}
 {/if}
 
-<p class="muted small" style="margin-top:12px">
-  Möchtest du dein eigenes Theme hier teilen? Veröffentliche es (mit selbst erstellten oder freien Grafiken) in einem
-  öffentlichen GitHub-Repository und füge dort das Topic <code>harmony-ng-theme</code> hinzu – es erscheint hier
-  automatisch.
-</p>
+<p class="muted small" style="margin-top:12px">{m.gallery.shareHint}</p>
 
 <style>
   .toolbar {
@@ -383,9 +376,5 @@
 
   .link:hover {
     text-decoration: underline;
-  }
-
-  code {
-    font-size: 12px;
   }
 </style>

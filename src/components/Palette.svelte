@@ -2,6 +2,10 @@
   import { studio } from '../lib/store.svelte';
   import { PALETTE_GROUPS, type PaletteKey } from '../lib/theme';
   import { contrast, quantize565 } from '../lib/color';
+  import { getMessages } from '../lib/i18n';
+
+  let { locale = 'de' }: { locale?: string } = $props();
+  const m = $derived(getMessages(locale));
 
   const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -9,17 +13,23 @@
     if (HEX.test(value)) studio.palette[key] = value.toUpperCase();
   }
 
-  // Combinations the screens actually put on top of each other (by the role descriptions in remote_theme.h)
-  const PAIRS: { fg: PaletteKey; bg: PaletteKey; label: string }[] = [
-    { fg: 'text', bg: 'card', label: 'Text auf Karte' },
-    { fg: 'text', bg: 'card_sel', label: 'Text auf ausgewählter Karte' },
-    { fg: 'text_muted', bg: 'card', label: 'Gedämpfter Text auf Karte' },
-    { fg: 'text', bg: 'bg', label: 'Text auf Hintergrund' },
-    { fg: 'text', bg: 'header', label: 'Text auf Kopfleiste' },
-    { fg: 'text', bg: 'status_bg', label: 'Text auf Statusleiste' },
-    { fg: 'on_accent', bg: 'accent', label: 'Zeichen auf Akzent' },
-    { fg: 'text', bg: 'warning_bg', label: 'Text auf Warn-Karte' },
-  ];
+  const GROUP_KEYS: Record<string, 'surfaces' | 'text' | 'status' | 'wells'> = {
+    'Hintergrund und Karten': 'surfaces',
+    'Text und Akzent': 'text',
+    Status: 'status',
+    'Icon-Felder': 'wells',
+  };
+
+  const PAIRS = $derived([
+    { fg: 'text' as PaletteKey, bg: 'card' as PaletteKey, label: m.palette.pairs.textOnCard },
+    { fg: 'text' as PaletteKey, bg: 'card_sel' as PaletteKey, label: m.palette.pairs.textOnCardSel },
+    { fg: 'text_muted' as PaletteKey, bg: 'card' as PaletteKey, label: m.palette.pairs.mutedOnCard },
+    { fg: 'text' as PaletteKey, bg: 'bg' as PaletteKey, label: m.palette.pairs.textOnBg },
+    { fg: 'text' as PaletteKey, bg: 'header' as PaletteKey, label: m.palette.pairs.textOnHeader },
+    { fg: 'text' as PaletteKey, bg: 'status_bg' as PaletteKey, label: m.palette.pairs.textOnStatus },
+    { fg: 'on_accent' as PaletteKey, bg: 'accent' as PaletteKey, label: m.palette.pairs.onAccent },
+    { fg: 'text' as PaletteKey, bg: 'warning_bg' as PaletteKey, label: m.palette.pairs.textOnWarning },
+  ]);
 
   const ratios = $derived(
     PAIRS.map((p) => ({
@@ -30,40 +40,42 @@
 </script>
 
 <div class="row presets">
-  <span class="muted">Vorlage:</span>
+  <span class="muted">{m.palette.preset}</span>
   <button onclick={() => studio.applyPreset('dark')}>Dark</button>
   <button onclick={() => studio.applyPreset('classic')}>Classic</button>
 </div>
 
 {#each PALETTE_GROUPS as group (group.title)}
-  <h3>{group.title}</h3>
+  {@const gKey = GROUP_KEYS[group.title]}
+  <h3>{gKey ? m.palette.groups[gKey] : group.title}</h3>
   <div class="grid">
     {#each group.roles as role (role.key)}
       {@const value = studio.palette[role.key]}
       {@const shown = quantize565(value)}
-      <div class="role" title={role.hint}>
+      {@const [rLabel, rHint] = m.palette.roles[role.key] ?? [role.label, role.hint]}
+      <div class="role" title={rHint}>
         <input
           type="color"
           value={value.toLowerCase()}
-          aria-label={role.label}
+          aria-label={rLabel}
           oninput={(e) => set(role.key, e.currentTarget.value)}
         />
         <div>
-          <div class="name">{role.label}</div>
+          <div class="name">{rLabel}</div>
           <input
             type="text"
             class="hex"
             value={value}
             maxlength="7"
             spellcheck="false"
-            aria-label="{role.label} als Hex-Wert"
+            aria-label="{rLabel} (Hex)"
             onchange={(e) => {
               set(role.key, e.currentTarget.value);
               e.currentTarget.value = studio.palette[role.key];
             }}
           />
           {#if shown !== value.toUpperCase()}
-            <span class="shown muted" title="Die Fernbedienung speichert Farben als RGB565 und zeigt diesen Wert">
+            <span class="shown muted" title={m.palette.rgb565Hint}>
               <i style:background={shown}></i>{shown}
             </span>
           {/if}
@@ -73,21 +85,21 @@
   </div>
 {/each}
 
-<h3>Linienzeichnungen</h3>
+<h3>{m.palette.lineArt}</h3>
 <div class="role">
   <input
     type="color"
     value={studio.lineArt.toLowerCase()}
-    aria-label="Farbe der Linienzeichnungen"
+    aria-label={m.palette.lineArt}
     oninput={(e) => (studio.lineArt = e.currentTarget.value.toUpperCase())}
   />
   <div>
     <div class="name">line_art</div>
-    <span class="muted small">Farbe, in der dunkle Pixel der Stock-Icons gezeichnet werden: hell auf dunklen, dunkel auf hellen Themes.</span>
+    <span class="muted small">{m.palette.lineArtHint}</span>
   </div>
 </div>
 
-<h3>Kontrast (Richtwert WCAG: 4,5 für normalen Text)</h3>
+<h3>{m.palette.contrastHeading}</h3>
 <table>
   <tbody>
     {#each ratios as r (r.label)}
@@ -97,7 +109,7 @@
           <span class="chip" style:background={quantize565(studio.palette[r.bg])} style:color={quantize565(studio.palette[r.fg])}>Aa</span>
         </td>
         <td class:ok={r.ratio >= 4.5} class:warn={r.ratio >= 3 && r.ratio < 4.5} class:problem={r.ratio < 3}>
-          {r.ratio.toFixed(1).replace('.', ',')}:1
+          {locale === 'en' ? r.ratio.toFixed(1) : r.ratio.toFixed(1).replace('.', ',')}:1
         </td>
       </tr>
     {/each}

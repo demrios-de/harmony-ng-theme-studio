@@ -33,7 +33,7 @@
     { id: 'tiles', label: m.tabs.tiles },
     { id: 'wallpaper', label: m.tabs.wallpaper },
     { id: 'icons', label: m.tabs.icons },
-    { id: 'gallery', label: locale === 'en' ? 'Gallery' : 'Galerie' },
+    { id: 'gallery', label: m.tabs.gallery },
     { id: 'export', label: m.tabs.export },
   ] as const);
 
@@ -104,8 +104,8 @@
 
 <main>
   <aside>
-    <Preview {hub} />
-    <Budget />
+    <Preview {hub} {locale} />
+    <Budget {locale} />
   </aside>
 
   <section class="panel">
@@ -118,19 +118,19 @@
     </div>
 
     {#if tab === 'colors'}
-      <Palette />
+      <Palette {locale} />
     {:else if tab === 'layout'}
-      <LayoutOptions />
+      <LayoutOptions {locale} />
     {:else if tab === 'tiles'}
       <Tiles hubActivities={hub.activities} {locale} />
     {:else if tab === 'wallpaper'}
-      <Wallpaper />
+      <Wallpaper {locale} />
     {:else if tab === 'icons'}
       <Icons hubActivities={hub.activities} hubDevices={hub.devices} {locale} />
     {:else if tab === 'gallery'}
-      <Gallery onImported={() => (tab = 'colors')} />
+      <Gallery {locale} onImported={() => (tab = 'colors')} />
     {:else}
-      <Export />
+      <Export {locale} />
     {/if}
   </section>
 </main>

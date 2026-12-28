@@ -3,7 +3,7 @@
   import { LIMITS } from '../lib/theme';
   import { TILE_W, TILE_H } from '../lib/image';
   import type { HubEntry } from '../lib/hubConfig';
-  import { getMessages } from '../lib/i18n';
+  import { getMessages, formatMsg } from '../lib/i18n';
 
   let {
     hubActivities = [],
@@ -53,30 +53,27 @@
     if (!candidateId) newWide = '';
   }
 
-  const kb = (n: number) => (n / 1024).toFixed(1).replace('.', ',');
+  const kb = (n: number) => {
+    const s = (n / 1024).toFixed(1);
+    return locale === 'en' ? s : s.replace('.', ',');
+  };
 </script>
 
-<h2>Kacheln im Raster</h2>
+<h2>{m.tiles.heading}</h2>
 <fieldset>
-  <legend>Kachelstil</legend>
-  <label><input type="radio" bind:group={studio.gridStyle} value="default" /> Standard</label>
-  <label><input type="radio" bind:group={studio.gridStyle} value="textured" /> Textur (<code>grid_style: "textured"</code>)</label>
+  <legend>{m.tiles.tileStyle}</legend>
+  <label><input type="radio" bind:group={studio.gridStyle} value="default" /> {m.tiles.styleDefault}</label>
+  <label><input type="radio" bind:group={studio.gridStyle} value="textured" /> {m.tiles.styleTextured} (<code>grid_style: "textured"</code>)</label>
 </fieldset>
 
 {#if studio.gridStyle === 'default'}
-  <p class="muted small">
-    Mit dem Stil „Textur“ zeichnet die Fernbedienung ein eigenes Bild als Kachel und dein Logo darüber. Die Optionen
-    darunter gelten nur dafür.
-  </p>
+  <p class="muted small">{m.tiles.texturedHint}</p>
 {/if}
 
-<h3>Kachel-Bilder</h3>
-<p class="muted small">
-  Die Kachel ist {TILE_W}×{TILE_H} Pixel groß, PNG mit Transparenz. Ein Bild anderer Proportionen wird mittig
-  zugeschnitten. Das Overlay legt die Fernbedienung über die Kachel der laufenden Aktion.
-</p>
+<h3>{m.tiles.imagesHeading}</h3>
+<p class="muted small">{formatMsg(m.tiles.imagesHint, { w: TILE_W, h: TILE_H })}</p>
 <div class="tiles">
-  {#each [['tile', 'Kachel', 'grid/tile.png'], ['overlay', 'Overlay (laufende Aktion)', 'grid/tile_active_overlay.png']] as const as [kind, title, path] (kind)}
+  {#each [['tile', m.tiles.tileLabel, 'grid/tile.png'], ['overlay', m.tiles.overlayLabel, 'grid/tile_active_overlay.png']] as const as [kind, title, path] (kind)}
     {@const t = studio.tiles[kind]}
     <div class="slot">
       <div class="thumb" style:width="{TILE_W}px" style:height="{TILE_H}px">
@@ -87,10 +84,10 @@
         <div class="muted small"><code>{path}</code>{#if t} · {kb(t.png.length)} KB{/if}</div>
         <div class="row" style="margin-top:6px">
           <label class="pick">
-            {t ? 'Ersetzen' : 'Bild wählen'}
+            {t ? m.tiles.replace : m.tiles.pickImage}
             <input type="file" accept="image/*" hidden onchange={(e) => pick(kind, e.currentTarget.files?.[0])} />
           </label>
-          {#if t}<button onclick={() => studio.clearTile(kind)}>Entfernen</button>{/if}
+          {#if t}<button onclick={() => studio.clearTile(kind)}>{m.tiles.remove}</button>{/if}
         </div>
       </div>
     </div>
@@ -98,23 +95,17 @@
 </div>
 {#if error}<p class="problem small">{error}</p>{/if}
 
-<h3>Logo und Schrift auf der Kachel</h3>
-<p class="muted small">
-  Die Firmware zeichnet das Logo höchstens 44×44 px groß (breite Logos 58 px), das lässt sich nicht ändern. Den Platz für die
-  Beschriftung hält sie immer frei.
-</p>
+<h3>{m.tiles.logoHeading}</h3>
+<p class="muted small">{m.tiles.logoHint}</p>
 <label class="field">
-  <span>Logo nach unten verschieben: {studio.gridIconOffsetY} px</span>
+  <span>{formatMsg(m.tiles.offsetY, { px: studio.gridIconOffsetY })}</span>
   <input type="range" min="0" max={LIMITS.offsetMax} step="1" bind:value={studio.gridIconOffsetY} />
 </label>
-<label class="check"><input type="checkbox" bind:checked={studio.gridUppercase} /> Beschriftung in Großbuchstaben (nur ASCII-Buchstaben)</label>
-<label class="check"><input type="checkbox" bind:checked={studio.gridArtOutline} /> Dunkle Kontur um Logo und Beschriftung</label>
+<label class="check"><input type="checkbox" bind:checked={studio.gridUppercase} /> {m.tiles.uppercase}</label>
+<label class="check"><input type="checkbox" bind:checked={studio.gridArtOutline} /> {m.tiles.artOutline}</label>
 
 <h3>{m.tiles.customLabels}</h3>
-<p class="muted small">
-  Ersetzt den Namen einer Aktion auf der Kachel. Die ID ist die der Aktion in der Konfiguration der Fernbedienung. Ein leerer
-  Text blendet die Beschriftung <strong>nicht</strong> aus: die Firmware überspringt den Eintrag und zeigt den Namen der Aktion.
-</p>
+<p class="muted small">{m.tiles.customLabelsHint}</p>
 {#if studio.gridLabels.length}
   <table>
     <tbody>
@@ -141,16 +132,16 @@
               placeholder={m.hub.manualIdPlaceholder}
               maxlength="40"
               spellcheck="false"
-              aria-label="Aktions-ID"
+              aria-label={m.tiles.activityIdPlaceholder}
             />
           </td>
           <td>
-            <input type="text" bind:value={row.label} placeholder={m.tiles.labelPlaceholder} aria-label="Beschriftung" />
+            <input type="text" bind:value={row.label} placeholder={m.tiles.labelPlaceholder} aria-label={m.tiles.labelPlaceholder} />
             <span class="small" class:problem={bytes(row.label) > LIMITS.labelBytes} class:muted={bytes(row.label) <= LIMITS.labelBytes}>
               {bytes(row.label)}/{LIMITS.labelBytes} Bytes
             </span>
           </td>
-          <td><button aria-label="Zeile entfernen" onclick={() => studio.gridLabels.splice(i, 1)}>×</button></td>
+          <td><button aria-label={m.tiles.remove} onclick={() => studio.gridLabels.splice(i, 1)}>×</button></td>
         </tr>
       {/each}
     </tbody>
@@ -159,18 +150,15 @@
 <button disabled={studio.gridLabels.length >= LIMITS.gridEntries} onclick={() => studio.gridLabels.push({ id: '', label: '' })}>
   {m.tiles.addLabel}
 </button>
-<span class="muted small">{studio.gridLabels.length} von {LIMITS.gridEntries}</span>
+<span class="muted small">{formatMsg(m.tiles.ofMax, { count: studio.gridLabels.length, max: LIMITS.gridEntries })}</span>
 
 <h3>{m.tiles.wideIcons}</h3>
-<p class="muted small">
-  Aktionen, deren Logo eine breitere Fläche (58 px) bekommt, mit erhaltenem Seitenverhältnis. Das passende Bild legst du im
-  Tab „Icons“ unter „Artwork“ mit der Option „breit“ an.
-</p>
+<p class="muted small">{m.tiles.wideIconsHint}</p>
 <div class="chips">
   {#each studio.gridWideIcons as id, i (id)}
     <span class="chip">
       {activityLabel(id)}
-      <button aria-label="{activityLabel(id)} entfernen" onclick={() => studio.gridWideIcons.splice(i, 1)}>×</button>
+      <button aria-label={m.tiles.remove} onclick={() => studio.gridWideIcons.splice(i, 1)}>×</button>
     </span>
   {/each}
 </div>
@@ -199,12 +187,12 @@
     maxlength="40"
     spellcheck="false"
     onkeydown={(e) => e.key === 'Enter' && addWide()}
-    aria-label="ID eines breiten Logos"
+    aria-label={m.tiles.activityIdPlaceholder}
   />
   <button disabled={!newWide.trim() || studio.gridWideIcons.length >= LIMITS.gridEntries} onclick={() => addWide()}>
     {m.tiles.add}
   </button>
-  <span class="muted small">{studio.gridWideIcons.length} von {LIMITS.gridEntries}</span>
+  <span class="muted small">{formatMsg(m.tiles.ofMax, { count: studio.gridWideIcons.length, max: LIMITS.gridEntries })}</span>
 </div>
 
 <style>

@@ -2,6 +2,7 @@
   import { studio } from '../lib/store.svelte';
   import { ICON_LARGE, ICON_SMALL } from '../lib/image';
   import type { HubEntry } from '../lib/hubConfig';
+  import { getMessages, formatMsg } from '../lib/i18n';
   import Artwork from './Artwork.svelte';
 
   let {
@@ -14,7 +15,8 @@
     locale?: string;
   } = $props();
 
-  // Keywords the shipped dark theme has icons for
+  const m = $derived(getMessages(locale));
+
   const KNOWN = [
     'apple', 'bluray', 'fan', 'fireplace', 'firetv', 'game', 'hifi', 'light', 'movie', 'music', 'netflix',
     'night', 'pc', 'power', 'projector', 'ps', 'receiver', 'roku', 'satellite', 'shield', 'smarttv', 'sonos',
@@ -47,7 +49,7 @@
       files = [];
       keyword = '';
     } catch {
-      error = 'Mindestens ein Bild konnte nicht gelesen werden.';
+      error = m.icons.readError;
     } finally {
       busy = false;
     }
@@ -62,16 +64,16 @@
     }
   }
 
-  const kb = (b: number | undefined) => (b ? (b / 1024).toFixed(1).replace('.', ',') : '–');
+  const kb = (b: number | undefined) => {
+    if (!b) return '–';
+    const s = (b / 1024).toFixed(1);
+    return locale === 'en' ? s : s.replace('.', ',');
+  };
   const canAdd = $derived(files.length > 0 && (files.length > 1 || /^[a-z0-9][a-z0-9_-]*$/.test(keyword.trim())) && !busy);
 </script>
 
-<h2>Aktions-Icons</h2>
-<p class="muted small">
-  Pro Stichwort entstehen zwei Dateien: <code>stichwort.png</code> ({ICON_LARGE}×{ICON_LARGE}) und
-  <code>stichwort_small.png</code> ({ICON_SMALL}×{ICON_SMALL}), beide mit Transparenz. PNG, JPG, WebP und SVG werden
-  gelesen; SVG wird gleich in hoher Auflösung gezeichnet.
-</p>
+<h2>{m.icons.heading}</h2>
+<p class="muted small">{formatMsg(m.icons.hint, { large: ICON_LARGE, small: ICON_SMALL })}</p>
 
 <div
   class="add"
@@ -82,47 +84,47 @@
   ondrop={(e) => { e.preventDefault(); over = false; pick(e.dataTransfer?.files); }}
 >
   <label class="pick">
-    {files.length ? `${files.length} Datei(en) gewählt` : 'Bild(er) wählen oder hierher ziehen'}
+    {files.length ? formatMsg(m.icons.filesChosen, { count: files.length }) : m.icons.pickOrDrop}
     <input type="file" accept="image/*" multiple hidden onchange={(e) => pick(e.currentTarget.files)} />
   </label>
   <label class="field kw">
-    <span>Stichwort{files.length > 1 ? ' (bei mehreren Dateien: der Dateiname)' : ''}</span>
-    <input type="text" list="known" bind:value={keyword} disabled={files.length > 1} placeholder="z. B. watchtv" spellcheck="false" />
+    <span>{m.icons.keyword}{files.length > 1 ? m.icons.keywordMultiHint : ''}</span>
+    <input type="text" list="known" bind:value={keyword} disabled={files.length > 1} placeholder={m.icons.keywordPlaceholder} spellcheck="false" />
     <datalist id="known">
       {#each KNOWN as k (k)}<option value={k}></option>{/each}
     </datalist>
   </label>
-  <button class="primary" disabled={!canAdd} onclick={add}>{busy ? 'Verarbeite …' : 'Hinzufügen'}</button>
+  <button class="primary" disabled={!canAdd} onclick={add}>{busy ? m.icons.processing : m.icons.add}</button>
 </div>
 {#if error}<p class="problem small">{error}</p>{/if}
 
-<h3>Verarbeitung</h3>
+<h3>{m.icons.procHeading}</h3>
 <div class="opts">
   <label class="field">
-    <span>Rand: {Math.round(studio.padding * 100)} %</span>
+    <span>{formatMsg(m.icons.padding, { val: Math.round(studio.padding * 100) })}</span>
     <input type="range" min="0" max="0.3" step="0.01" bind:value={studio.padding} />
   </label>
   <label class="field">
-    <span>Schärfen: {studio.sharpen}</span>
+    <span>{formatMsg(m.icons.sharpen, { val: studio.sharpen })}</span>
     <input type="range" min="0" max="100" step="5" bind:value={studio.sharpen} />
   </label>
   <label class="field">
     <span>PNG</span>
     <select bind:value={studio.colors}>
-      <option value={0}>Verlustfrei (Truecolor)</option>
-      <option value={256}>256 Farben (kleiner)</option>
-      <option value={64}>64 Farben (sehr klein)</option>
+      <option value={0}>{m.icons.lossless}</option>
+      <option value={256}>{m.icons.colors256}</option>
+      <option value={64}>{m.icons.colors64}</option>
     </select>
   </label>
 </div>
 <button disabled={busy || studio.reprocessable === 0} onclick={reprocess}>
-  Einstellungen auf {studio.reprocessable} Icon(s) dieser Sitzung anwenden
+  {formatMsg(m.icons.reprocess, { count: studio.reprocessable })}
 </button>
-<p class="muted small">Icons aus einem importierten Theme haben kein Original mehr und bleiben, wie sie sind.</p>
+<p class="muted small">{m.icons.importedNote}</p>
 
-<h3>{studio.icons.length} Icon(s) im Theme</h3>
+<h3>{formatMsg(m.icons.countHeading, { count: studio.icons.length })}</h3>
 {#if studio.icons.length === 0}
-  <p class="muted">Noch keine. Ohne Theme-Icon zeichnet die Fernbedienung das Classic-Icon.</p>
+  <p class="muted">{m.icons.empty}</p>
 {:else}
   <ul>
     {#each studio.icons as icon (icon.keyword)}
@@ -132,7 +134,7 @@
         </span>
         <span class="kwname">{icon.keyword}</span>
         <span class="muted small">{kb(icon.large?.length)} + {kb(icon.small?.length)} KB</span>
-        <button class="rm" aria-label="{icon.keyword} entfernen" onclick={() => studio.removeIcon(icon.keyword)}>×</button>
+        <button class="rm" aria-label={icon.keyword} onclick={() => studio.removeIcon(icon.keyword)}>×</button>
       </li>
     {/each}
   </ul>

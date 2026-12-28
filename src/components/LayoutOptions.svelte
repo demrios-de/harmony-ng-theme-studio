@@ -1,6 +1,10 @@
 <script lang="ts">
   import { studio } from '../lib/store.svelte';
   import { LARGE_TEXT_VIEWS } from '../lib/theme';
+  import { getMessages, formatMsg } from '../lib/i18n';
+
+  let { locale = 'de' }: { locale?: string } = $props();
+  const m = $derived(getMessages(locale));
 
   function toggleLarge(id: string): void {
     const at = studio.largeText.indexOf(id);
@@ -8,18 +12,17 @@
     else studio.largeText.push(id);
   }
 
-  // The theme's own large fonts live under "fonts_large" (made with remote_render font, so imported only)
   const hasLargeFonts = $derived('fonts_large' in studio.extra);
 </script>
 
-<h2>Name</h2>
+<h2>{m.layout.nameHeading}</h2>
 <div class="row">
   <label class="field">
-    <span>Ordnername auf der Fernbedienung (/data/themes/…)</span>
+    <span>{m.layout.dirLabel}</span>
     <input type="text" bind:value={studio.dir} maxlength="31" spellcheck="false" />
   </label>
   <label class="field">
-    <span>Anzeigename in den Einstellungen</span>
+    <span>{m.layout.displayLabel}</span>
     <input type="text" bind:value={studio.label} maxlength="23" />
   </label>
 </div>
@@ -30,67 +33,60 @@
   <p class="warn small">{w}</p>
 {/each}
 
-<h2>Startbildschirm</h2>
+<h2>{m.layout.homeHeading}</h2>
 <fieldset>
-  <legend>Aktionen als</legend>
-  <label><input type="radio" bind:group={studio.layout} value="list" /> Liste</label>
-  <label><input type="radio" bind:group={studio.layout} value="grid" /> Kacheln</label>
-  <label><input type="radio" bind:group={studio.layout} value="carousel" /> Karussell</label>
+  <legend>{m.layout.activitiesAs}</legend>
+  <label><input type="radio" bind:group={studio.layout} value="list" /> {m.layout.list}</label>
+  <label><input type="radio" bind:group={studio.layout} value="grid" /> {m.layout.grid}</label>
+  <label><input type="radio" bind:group={studio.layout} value="carousel" /> {m.layout.carousel}</label>
 </fieldset>
 
 <fieldset>
-  <legend>Zeilen</legend>
-  <label><input type="radio" bind:group={studio.rows} value="default" /> Karten mit Rahmen</label>
-  <label><input type="radio" bind:group={studio.rows} value="flat" /> Flach (<code>rows: "flat"</code>)</label>
+  <legend>{m.layout.rows}</legend>
+  <label><input type="radio" bind:group={studio.rows} value="default" /> {m.layout.rowsCards}</label>
+  <label><input type="radio" bind:group={studio.rows} value="flat" /> {m.layout.rowsFlat} (<code>rows: "flat"</code>)</label>
 </fieldset>
 
 <fieldset>
-  <legend>Navigation</legend>
-  <label><input type="radio" bind:group={studio.navigation} value="default" /> Standard</label>
-  <label><input type="radio" bind:group={studio.navigation} value="footer" /> Fußzeile (<code>navigation: "footer"</code>)</label>
+  <legend>{m.layout.navigation}</legend>
+  <label><input type="radio" bind:group={studio.navigation} value="default" /> {m.layout.navDefault}</label>
+  <label><input type="radio" bind:group={studio.navigation} value="footer" /> {m.layout.navFooter} (<code>navigation: "footer"</code>)</label>
 </fieldset>
 
 <fieldset>
-  <legend>Ziffernblock</legend>
-  <label><input type="radio" bind:group={studio.keypad} value="default" /> Standard</label>
-  <label><input type="radio" bind:group={studio.keypad} value="telephone" /> Telefon (<code>keypad: "telephone"</code>)</label>
+  <legend>{m.layout.keypad}</legend>
+  <label><input type="radio" bind:group={studio.keypad} value="default" /> {m.layout.keypadDefault}</label>
+  <label><input type="radio" bind:group={studio.keypad} value="telephone" /> {m.layout.keypadTelephone} (<code>keypad: "telephone"</code>)</label>
 </fieldset>
 
-<h2>Fußzeile</h2>
+<h2>{m.layout.footerHeading}</h2>
 <label class="field">
-  <span>Deckkraft: {studio.footerOpacity} %</span>
+  <span>{formatMsg(m.layout.opacity, { val: studio.footerOpacity })}</span>
   <input type="range" min="0" max="100" step="1" bind:value={studio.footerOpacity} />
 </label>
-<p class="muted small">
-  Wie deckend die Fußzeile des Original-Stils in der Kopfleisten-Farbe gezeichnet wird. Darunter scheint das Wallpaper
-  durch; Inhalte beim Scrollen nie.
-</p>
+<p class="muted small">{m.layout.footerHint}</p>
 
-<h2>Große Schrift</h2>
+<h2>{m.layout.largeTextHeading}</h2>
 <fieldset>
-  <legend>Diese Ansichten nutzen die großen Schriften des Themes, egal welche Schriftgröße der Nutzer einstellt</legend>
+  <legend>{m.layout.largeTextLegend}</legend>
   {#each LARGE_TEXT_VIEWS as v (v.id)}
     <label>
       <input type="checkbox" checked={studio.largeText.includes(v.id)} onchange={() => toggleLarge(v.id)} />
-      {v.label}
+      {m.layout.views[v.id] ?? v.label}
     </label>
   {/each}
 </fieldset>
 {#if studio.largeText.length}
   <p class="muted small">
     {#if hasLargeFonts}
-      Das Theme bringt Schriften dafür mit (<code>fonts_large</code>).
+      {m.layout.hasLargeFonts}
     {:else}
-      Das Theme nennt keine <code>fonts_large</code>: diese Ansichten nehmen dann seine normalen Schriften. Die Schrift-Dateien
-      (<code>.faa</code>) erzeugt <code>remote_render font</code>; das Studio übernimmt sie nur aus einem importierten Theme.
+      {m.layout.noLargeFonts}
     {/if}
   </p>
 {/if}
 
-<p class="muted small">
-  Die Optionen lassen sich beliebig kombinieren. Fußzeile und Ziffernblock-Stil siehst du nur in der Vorschau, wenn der
-  Firmware-Renderer geladen ist; die Näherung zeigt die Fußzeile an, den Ziffernblock nicht.
-</p>
+<p class="muted small">{m.layout.footerNote}</p>
 
 <style>
   fieldset {

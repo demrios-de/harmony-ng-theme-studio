@@ -1,6 +1,10 @@
 <script lang="ts">
   import { studio } from '../lib/store.svelte';
   import { cropRect, drawWallpaperPreview, sourceSize, WALLPAPER_H, WALLPAPER_W } from '../lib/image';
+  import { getMessages, formatMsg } from '../lib/i18n';
+
+  let { locale = 'de' }: { locale?: string } = $props();
+  const m = $derived(getMessages(locale));
 
   let canvas = $state<HTMLCanvasElement>();
   let drag: { x: number; y: number } | null = null;
@@ -20,7 +24,7 @@
     try {
       await studio.setWallpaperSource(file);
     } catch {
-      error = 'Das Bild konnte nicht gelesen werden.';
+      error = m.wallpaper.readError;
     }
   }
 
@@ -34,21 +38,20 @@
     if (!drag || !w.source) return;
     const { w: sw, h: sh } = sourceSize(w.source);
     const r = cropRect(sw, sh, { cx: w.cx, cy: w.cy, zoom: w.zoom });
-    // one screen pixel of the 240x320 frame is r.w / 240 source pixels
     w.cx = Math.min(1, Math.max(0, w.cx - ((e.clientX - drag.x) * (r.w / WALLPAPER_W)) / sw));
     w.cy = Math.min(1, Math.max(0, w.cy - ((e.clientY - drag.y) * (r.h / WALLPAPER_H)) / sh));
     drag = { x: e.clientX, y: e.clientY };
     studio.scheduleWallpaper();
   }
 
-  const kb = (n: number) => (n / 1024).toFixed(1).replace('.', ',');
+  const kb = (n: number) => {
+    const s = (n / 1024).toFixed(1);
+    return locale === 'en' ? s : s.replace('.', ',');
+  };
 </script>
 
-<h2>Wallpaper</h2>
-<p class="muted small">
-  Die Fernbedienung lädt nur Bilder mit genau {WALLPAPER_W}×{WALLPAPER_H} Pixeln. Ziehe den Ausschnitt mit der Maus
-  zurecht; beim Export wird er mit Lanczos skaliert.
-</p>
+<h2>{m.wallpaper.heading}</h2>
+<p class="muted small">{formatMsg(m.wallpaper.hint, { w: WALLPAPER_W, h: WALLPAPER_H })}</p>
 
 <div class="layout">
   <div>
@@ -61,7 +64,7 @@
         onpointermove={onPointerMove}
         onpointerup={() => (drag = null)}
         onpointercancel={() => (drag = null)}
-        aria-label="Bildausschnitt, mit der Maus verschiebbar"
+        aria-label={m.wallpaper.heading}
       ></canvas>
     {:else}
       <div
@@ -72,9 +75,9 @@
         ondragleave={() => (over = false)}
         ondrop={(e) => { e.preventDefault(); over = false; load(e.dataTransfer?.files[0]); }}
       >
-        <p>Bild hierher ziehen</p>
+        <p>{m.wallpaper.dropHere}</p>
         <label class="pick">
-          oder Datei wählen
+          {m.wallpaper.orPick}
           <input type="file" accept="image/*" hidden onchange={(e) => load(e.currentTarget.files?.[0])} />
         </label>
       </div>
@@ -84,41 +87,39 @@
   <div class="controls">
     {#if w.source}
       <label class="field">
-        <span>Zoom: {w.zoom.toFixed(2).replace('.', ',')}×</span>
+        <span>{formatMsg(m.wallpaper.zoom, { val: locale === 'en' ? w.zoom.toFixed(2) : w.zoom.toFixed(2).replace('.', ',') })}</span>
         <input type="range" min="1" max="4" step="0.01" bind:value={w.zoom} oninput={() => studio.scheduleWallpaper()} />
       </label>
       <label class="field">
-        <span>Abdunkeln: {Math.round(w.dim * 100)} %</span>
+        <span>{formatMsg(m.wallpaper.dim, { val: Math.round(w.dim * 100) })}</span>
         <input type="range" min="0" max="0.8" step="0.01" bind:value={w.dim} oninput={() => studio.scheduleWallpaper()} />
       </label>
       <label class="check">
         <input type="checkbox" bind:checked={w.dither} onchange={() => studio.scheduleWallpaper()} />
-        Dithering für das 16-Bit-Display
+        {m.wallpaper.dither}
       </label>
-      <p class="muted small">
-        Das Display zeigt 65 536 Farben (RGB565). Dithering verhindert sichtbare Streifen in Farbverläufen.
-      </p>
+      <p class="muted small">{m.wallpaper.ditherHint}</p>
       <p class="small">
-        {#if w.busy}Wird berechnet …{:else if w.png}wallpaper.png: {kb(w.png.length)} KB{/if}
+        {#if w.busy}{m.wallpaper.computing}{:else if w.png}wallpaper.png: {kb(w.png.length)} KB{/if}
       </p>
       <div class="row">
         <label class="pick">
-          Anderes Bild
+          {m.wallpaper.changeImage}
           <input type="file" accept="image/*" hidden onchange={(e) => load(e.currentTarget.files?.[0])} />
         </label>
-        <button onclick={() => studio.clearWallpaper()}>Wallpaper entfernen</button>
+        <button onclick={() => studio.clearWallpaper()}>{m.wallpaper.remove}</button>
       </div>
     {:else if w.png}
-      <p class="small">Das importierte Wallpaper ({kb(w.png.length)} KB) bleibt unverändert. Ein neues Bild ersetzt es.</p>
+      <p class="small">{formatMsg(m.wallpaper.importedKept, { kb: kb(w.png.length) })}</p>
       <div class="row">
         <label class="pick">
-          Neues Bild
+          {m.wallpaper.newImage}
           <input type="file" accept="image/*" hidden onchange={(e) => load(e.currentTarget.files?.[0])} />
         </label>
-        <button onclick={() => studio.clearWallpaper()}>Wallpaper entfernen</button>
+        <button onclick={() => studio.clearWallpaper()}>{m.wallpaper.remove}</button>
       </div>
     {:else}
-      <p class="muted small">Ohne Wallpaper füllt die Fernbedienung den Hintergrund mit der Farbe „Hintergrund“ (<code>wallpaper: "none"</code>).</p>
+      <p class="muted small">{m.wallpaper.noneHint}</p>
     {/if}
     {#if error}<p class="problem small">{error}</p>{/if}
   </div>
