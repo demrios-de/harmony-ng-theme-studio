@@ -1,7 +1,7 @@
 export const de = {
   appTitle: 'Harmony-NG Theme Studio',
   appSubtitle:
-    'Themes für die Harmony-Touchscreen-Fernbedienungen im Browser gestalten. Alles läuft lokal, es wird nichts hochgeladen.',
+    'Themes für die Harmony-Touchscreen-Fernbedienung im Browser gestalten. Alles läuft lokal; nichts wird hochgeladen.',
   languageLabel: 'Sprache',
   tabs: {
     colors: 'Farben',
@@ -14,9 +14,9 @@ export const de = {
   },
   hub: {
     title: 'Hub-Konfiguration',
-    uploadJson: 'Hub-Konfiguration laden (.json)',
+    uploadJson: 'Hub-Config laden (.json)',
     hostPlaceholder: '192.168.178.160:8089',
-    fetchLive: 'Vom Hub laden',
+    fetchLive: 'Vom Hub abrufen',
     loading: 'Lade …',
     clear: 'Zurücksetzen',
     loaded: '{activities} Aktionen, {devices} Geräte geladen',
@@ -24,8 +24,8 @@ export const de = {
     selectDevice: 'Gerät wählen …',
     manualIdPlaceholder: 'ID manuell',
     httpsFallback:
-      'Direkter Abruf unter HTTPS/CORS blockiert. Bitte „Hub-Konfiguration laden (.json)“ nutzen.',
-    fetchError: 'Hub konnte nicht erreicht werden.',
+      'Direktabruf über HTTPS/CORS blockiert. Bitte „Hub-Config laden (.json)“ nutzen.',
+    fetchError: 'Hub nicht erreichbar.',
     parseError: 'JSON-Konfiguration konnte nicht gelesen werden.',
   },
   artwork: {
@@ -39,13 +39,13 @@ export const de = {
     readError: 'Das Bild konnte nicht gelesen werden.',
   },
   tiles: {
-    title: 'Kacheln im Raster',
-    styleLegend: 'Kachelstil',
+    heading: 'Kacheln im Raster',
+    tileStyle: 'Kachelstil',
     styleDefault: 'Standard',
     styleTextured: 'Textur',
     texturedHint:
       'Mit dem Stil „Textur“ zeichnet die Fernbedienung ein eigenes Bild als Kachel und dein Logo darüber. Die Optionen darunter gelten nur dafür.',
-    imagesTitle: 'Kachel-Bilder',
+    imagesHeading: 'Kachel-Bilder',
     imagesHint:
       'Die Kachel ist {w}×{h} Pixel groß, PNG mit Transparenz. Ein Bild anderer Proportionen wird mittig zugeschnitten. Das Overlay legt die Fernbedienung über die Kachel der laufenden Aktion.',
     tileLabel: 'Kachel',
@@ -53,36 +53,36 @@ export const de = {
     replace: 'Ersetzen',
     pickImage: 'Bild wählen',
     remove: 'Entfernen',
-    logoSectionTitle: 'Logo und Schrift auf der Kachel',
-    logoSectionHint:
+    logoHeading: 'Logo und Schrift auf der Kachel',
+    logoHint:
       'Die Firmware zeichnet das Logo höchstens 44×44 px groß (breite Logos 58 px), das lässt sich nicht ändern. Den Platz für die Beschriftung hält sie immer frei.',
-    offsetLabel: 'Logo nach unten verschieben: {px} px',
-    uppercaseLabel: 'Beschriftung in Großbuchstaben (nur ASCII-Buchstaben)',
-    outlineLabel: 'Dunkle Kontur um Logo und Beschriftung',
+    offsetY: 'Logo nach unten verschieben: {px} px',
+    uppercase: 'Beschriftung in Großbuchstaben (nur ASCII-Buchstaben)',
+    artOutline: 'Dunkle Kontur um Logo und Beschriftung',
     customLabels: 'Eigene Beschriftungen',
     customLabelsHint:
       'Ersetzt den Namen einer Aktion auf der Kachel. Die ID ist die der Aktion in der Konfiguration der Fernbedienung. Ein leerer Text blendet die Beschriftung nicht aus: die Firmware überspringt den Eintrag und zeigt den Namen der Aktion.',
+    addLabel: 'Beschriftung hinzufügen',
+    ofMax: '{count} von {max}',
     wideIcons: 'Breite Logos',
     wideIconsHint:
       'Aktionen, deren Logo eine breitere Fläche (58 px) bekommt, mit erhaltenem Seitenverhältnis. Das passende Bild legst du im Tab „Icons“ unter „Artwork“ mit der Option „breit“ an.',
     add: 'Hinzufügen',
     activityIdPlaceholder: 'Aktions-ID',
-    labelPlaceholder: 'Text',
-    addLabel: 'Beschriftung hinzufügen',
-    countOf: '{count} von {max}',
+    labelPlaceholder: 'Beschriftung',
   },
   palette: {
     preset: 'Vorlage:',
-    rgb565Hint: 'Die Fernbedienung speichert Farben als RGB565 und zeigt diesen Wert',
-    lineArtTitle: 'Linienzeichnungen',
+    lineArt: 'Linienzeichnungen',
     lineArtHint:
       'Farbe, in der dunkle Pixel der Stock-Icons gezeichnet werden: hell auf dunklen, dunkel auf hellen Themes.',
-    contrastTitle: 'Kontrast (Richtwert WCAG: 4,5 für normalen Text)',
+    contrastHeading: 'Kontrast (Richtwert WCAG: 4,5 für normalen Text)',
+    rgb565Hint: 'Die Fernbedienung speichert Farben als RGB565 und zeigt diesen Wert',
     groups: {
       surfaces: 'Hintergrund und Karten',
-      textAccent: 'Text und Akzent',
+      text: 'Text und Akzent',
       status: 'Status',
-      iconWells: 'Icon-Felder',
+      wells: 'Icon-Felder',
     },
     roles: {
       bg: ['Hintergrund', 'Bildschirmhintergrund, wenn kein Wallpaper gesetzt ist'],
@@ -108,46 +108,45 @@ export const de = {
       icon_well_border: ['Icon-Feld Rand', ''],
       icon_outline: ['Icon-Platzhalter', 'Platzhalter, wenn ein Icon fehlt'],
     },
-    pairs: [
-      'Text auf Karte',
-      'Text auf ausgewählter Karte',
-      'Gedämpfter Text auf Karte',
-      'Text auf Hintergrund',
-      'Text auf Kopfleiste',
-      'Text auf Statusleiste',
-      'Zeichen auf Akzent',
-      'Text auf Warn-Karte',
-    ],
+    pairs: {
+      textOnCard: 'Text auf Karte',
+      textOnCardSel: 'Text auf ausgewählter Karte',
+      mutedOnCard: 'Gedämpfter Text auf Karte',
+      textOnBg: 'Text auf Hintergrund',
+      textOnHeader: 'Text auf Kopfleiste',
+      textOnStatus: 'Text auf Statusleiste',
+      onAccent: 'Zeichen auf Akzent',
+      textOnWarning: 'Text auf Warn-Karte',
+    },
   },
-  layoutOptions: {
-    nameTitle: 'Name',
+  layout: {
+    nameHeading: 'Name',
     dirLabel: 'Ordnername auf der Fernbedienung (/data/themes/…)',
     displayLabel: 'Anzeigename in den Einstellungen',
-    homeTitle: 'Startbildschirm',
-    actionsAs: 'Aktionen als',
+    homeHeading: 'Startbildschirm',
+    activitiesAs: 'Aktionen als',
     list: 'Liste',
     grid: 'Kacheln',
     carousel: 'Karussell',
     rows: 'Zeilen',
-    cardsWithBorder: 'Karten mit Rahmen',
-    flat: 'Flach',
+    rowsCards: 'Karten mit Rahmen',
+    rowsFlat: 'Flach',
     navigation: 'Navigation',
-    standard: 'Standard',
-    footer: 'Fußzeile',
-    numpad: 'Ziffernblock',
-    telephone: 'Telefon',
-    footerTitle: 'Fußzeile',
-    opacityLabel: 'Deckkraft: {pct} %',
+    navDefault: 'Standard',
+    navFooter: 'Fußzeile',
+    keypad: 'Ziffernblock',
+    keypadDefault: 'Standard',
+    keypadTelephone: 'Telefon',
+    footerHeading: 'Fußzeile',
+    opacity: 'Deckkraft: {val} %',
     footerHint:
       'Wie deckend die Fußzeile des Original-Stils in der Kopfleisten-Farbe gezeichnet wird. Darunter scheint das Wallpaper durch; Inhalte beim Scrollen nie.',
-    largeTextTitle: 'Große Schrift',
+    largeTextHeading: 'Große Schrift',
     largeTextLegend:
       'Diese Ansichten nutzen die großen Schriften des Themes, egal welche Schriftgröße der Nutzer einstellt',
-    largeTextHasFonts: 'Das Theme bringt Schriften dafür mit (fonts_large).',
-    largeTextNoFonts:
+    hasLargeFonts: 'Das Theme bringt Schriften dafür mit (fonts_large).',
+    noLargeFonts:
       'Das Theme nennt keine fonts_large: diese Ansichten nehmen dann seine normalen Schriften. Die Schrift-Dateien (.faa) erzeugt remote_render font; das Studio übernimmt sie nur aus einem importierten Theme.',
-    footerNote:
-      'Die Optionen lassen sich beliebig kombinieren. Fußzeile und Ziffernblock-Stil siehst du nur in der Vorschau, wenn der Firmware-Renderer geladen ist; die Näherung zeigt die Fußzeile an, den Ziffernblock nicht.',
     views: {
       activities: 'Start (Aktionen)',
       activity: 'Laufende Aktion',
@@ -155,183 +154,135 @@ export const de = {
       device: 'Geräteseite',
       settings: 'Einstellungen',
     },
+    footerNote:
+      'Die Optionen lassen sich beliebig kombinieren. Fußzeile und Ziffernblock-Stil siehst du nur in der Vorschau, wenn der Firmware-Renderer geladen ist; die Näherung zeigt die Fußzeile an, den Ziffernblock nicht.',
   },
   wallpaper: {
-    title: 'Wallpaper',
+    heading: 'Wallpaper',
     hint: 'Die Fernbedienung lädt nur Bilder mit genau {w}×{h} Pixeln. Ziehe den Ausschnitt mit der Maus zurecht; beim Export wird er mit Lanczos skaliert.',
     dropHere: 'Bild hierher ziehen',
-    orPickFile: 'oder Datei wählen',
-    zoomLabel: 'Zoom: {zoom}×',
-    dimLabel: 'Abdunkeln: {pct} %',
-    ditherLabel: 'Dithering für das 16-Bit-Display',
-    ditherHint:
-      'Das Display zeigt 65 536 Farben (RGB565). Dithering verhindert sichtbare Streifen in Farbverläufen.',
-    calculating: 'Wird berechnet …',
-    otherImage: 'Anderes Bild',
-    removeWallpaper: 'Wallpaper entfernen',
+    orPick: 'oder Datei wählen',
+    zoom: 'Zoom: {val}×',
+    dim: 'Abdunkeln: {val} %',
+    dither: 'Dithering für das 16-Bit-Display',
+    ditherHint: 'Das Display zeigt 65 536 Farben (RGB565). Dithering verhindert sichtbare Streifen in Farbverläufen.',
+    computing: 'Wird berechnet …',
+    changeImage: 'Anderes Bild',
+    remove: 'Wallpaper entfernen',
     importedKept: 'Das importierte Wallpaper ({kb} KB) bleibt unverändert. Ein neues Bild ersetzt es.',
     newImage: 'Neues Bild',
-    noneHint: 'Ohne Wallpaper füllt die Fernbedienung den Hintergrund mit der Farbe „Hintergrund“',
+    noneHint: 'Ohne Wallpaper füllt die Fernbedienung den Hintergrund mit der Farbe „Hintergrund“ (wallpaper: "none").',
     readError: 'Das Bild konnte nicht gelesen werden.',
   },
   icons: {
-    title: 'Aktions-Icons',
+    heading: 'Aktions-Icons',
     hint: 'Pro Stichwort entstehen zwei Dateien: stichwort.png ({large}×{large}) und stichwort_small.png ({small}×{small}), beide mit Transparenz. PNG, JPG, WebP und SVG werden gelesen; SVG wird gleich in hoher Auflösung gezeichnet.',
-    pickFiles: 'Bild(er) wählen oder hierher ziehen',
-    selectedFiles: '{count} Datei(en) gewählt',
+    filesChosen: '{count} Datei(en) gewählt',
+    pickOrDrop: 'Bild(er) wählen oder hierher ziehen',
     keyword: 'Stichwort',
     keywordMultiHint: ' (bei mehreren Dateien: der Dateiname)',
     keywordPlaceholder: 'z. B. watchtv',
+    processing: 'Verarbeite …',
     add: 'Hinzufügen',
-    busy: 'Verarbeite …',
     readError: 'Mindestens ein Bild konnte nicht gelesen werden.',
-    processingTitle: 'Verarbeitung',
-    paddingLabel: 'Rand: {pct} %',
-    sharpenLabel: 'Schärfen: {val}',
+    procHeading: 'Verarbeitung',
+    padding: 'Rand: {val} %',
+    sharpen: 'Schärfen: {val}',
     lossless: 'Verlustfrei (Truecolor)',
     colors256: '256 Farben (kleiner)',
     colors64: '64 Farben (sehr klein)',
-    applyBtn: 'Einstellungen auf {count} Icon(s) dieser Sitzung anwenden',
+    reprocess: 'Einstellungen auf {count} Icon(s) dieser Sitzung anwenden',
     importedNote: 'Icons aus einem importierten Theme haben kein Original mehr und bleiben, wie sie sind.',
-    countTitle: '{count} Icon(s) im Theme',
+    countHeading: '{count} Icon(s) im Theme',
     empty: 'Noch keine. Ohne Theme-Icon zeichnet die Fernbedienung das Classic-Icon.',
   },
   preview: {
+    selectedEntry: 'Ausgewählter Eintrag: {n}',
+    battery: 'Akku: {n} %',
+    rgb565: '16-Bit-Display simulieren (RGB565)',
+    loading: 'Renderer wird geladen …',
+    wasmActive: 'Firmware-Renderer (WebAssembly)',
+    mockWarn:
+      'Näherung: remote_render.wasm nicht gefunden. Lege die Datei unter public/wasm/ ab (siehe README), um die echte Firmware-Darstellung zu nutzen.',
+    mockViewOnly: 'Näherung: nur Startbildschirm',
+    mockViewHint: 'Weitere Ansichten benötigen remote_render.wasm',
     views: {
       activities: 'Start',
       commands: 'Aktion',
-      numpad: 'Ziffernblock',
+      numpad: 'Ziffern',
       devices: 'Geräte',
-      settings: 'Einstellungen',
+      settings: 'Einstell.',
     },
-    selectedEntry: 'Ausgewählter Eintrag: {n}',
-    battery: 'Akku: {pct} %',
-    rgb565: '16-Bit-Display (RGB565) simulieren',
-    loading: 'Renderer wird geladen …',
-    wasmActive: 'Firmware-Renderer (WebAssembly)',
-    wasmMissing:
-      'Näherung: remote_render.wasm nicht gefunden. Lege es nach public/wasm/ (siehe README), dann zeichnet die Firmware selbst.',
   },
   budget: {
-    title: 'Größe des Themes',
+    heading: 'Größe des Themes',
     iconsArtwork: 'Icons und Artwork',
     wallpaper: 'Wallpaper',
     fonts: 'Schriften',
     other: 'Sonstiges',
     limitLabel: 'Eigenes Limit in KB (0 = keins)',
     overLimit: '{kb} KB über dem Limit',
-    usedPct: '{pct} % des Limits belegt',
+    usedPercent: '{pct} % des Limits belegt',
     hint: 'Gezählt wird, was auf der Fernbedienung liegt: PNG und Schriften werden nicht weiter komprimiert. Wie viel Platz dein Gerät frei hat, siehst du dort selbst, und das Limit trägst du hier ein.',
   },
   gallery: {
-    title: 'Theme-Galerie',
+    heading: 'Theme-Galerie',
     intro:
       'Lade offizielle Harmony-NG-Themes oder öffentliche Community-Themes (GitHub-Topic harmony-ng-theme) mit einem Klick direkt in den Editor und den Live-Simulator. Alle Dateien werden direkt im Browser aus dem jeweiligen öffentlichen GitHub-Repository des Autors geladen.',
     searchPlaceholder: 'Themes durchsuchen (Name, Autor, Stichwort) …',
-    filterAll: 'Alle ({count})',
-    filterOfficial: 'Offiziell ({count})',
-    filterCommunity: 'Community ({count})',
+    filterAll: 'Alle ({n})',
+    filterOfficial: 'Offiziell ({n})',
+    filterCommunity: 'Community ({n})',
     perPage: '{n} pro Seite',
     showAll: 'Alle anzeigen',
     refresh: 'Aktualisieren',
     directLabel: 'Direkt aus einem öffentlichen GitHub-Repository laden',
     directPlaceholder: 'z. B. benutzer/mein-theme oder https://github.com...',
-    loadBtn: 'Laden',
-    loadingBtn: 'Lade …',
-    loadingList: 'Lade Themes von GitHub …',
-    emptyList: 'Keine passenden Themes gefunden.',
+    load: 'Laden',
+    loading: 'Lade …',
+    loadingRepos: 'Lade Themes von GitHub …',
+    empty: 'Keine passenden Themes gefunden.',
     officialBadge: 'Offiziell',
     byAuthor: 'von {author}',
     openInStudio: 'Im Studio öffnen',
-    generatingThumb: 'Vorschau wird erzeugt …',
-    prevPage: '← Zurück',
-    nextPage: 'Weiter →',
+    renderingThumb: 'Vorschau wird erzeugt …',
+    prev: '← Zurück',
+    next: 'Weiter →',
     pageInfo: 'Seite {page} von {total} ({count} Themes)',
     shareHint:
       'Möchtest du dein eigenes Theme hier teilen? Veröffentliche es (mit selbst erstellten oder freien Grafiken) in einem öffentlichen GitHub-Repository und füge dort das Topic harmony-ng-theme hinzu – es erscheint hier automatisch.',
     loadedMsg: '„{name}“ geladen – du kannst es jetzt bearbeiten oder exportieren.',
   },
   exportTab: {
-    title: 'Export',
-    hubTitle: 'Kabellos über den Hub installieren (ab v4.1.0, .tar.gz)',
-    hubIntro:
-      'Erzeugt ein signaturfähiges Plugin-Paket mit manifest.json für die kabellose Funk-Installation in der Hub-Weboberfläche unter Einstellungen → Fernbedienungen → <Fernbedienung> → Designs und Apps → Install from a file.',
-    pkgIdLabel: 'Paket-ID (a–z, 0–9, „-“, max. 16 Zeichen)',
-    pkgVersionLabel: 'Version (x.y.z)',
-    includePreview: 'Vorschaubild (preview.png, 240×320 px) aus dem Simulator beilegen',
+    heading: 'Export und Import',
+    hubPkgHeading: 'Kabelloses Hub-Paket (.tar.gz für v4.1.0+)',
+    hubPkgHint:
+      'Erzeugt ein komprimiertes .tar.gz-Paket (max. 1 MB) inklusive manifest.json und preview.png. Lade es in der Hub-Weboberfläche unter Einstellungen → Fernbedienungen → Designs und Apps → Install from a file hoch.',
+    pkgId: 'Paket-ID (a–z, 0–9, „-“, max. 16 Zeichen)',
+    pkgVersion: 'Version (x.y.z)',
+    includePreview: 'preview.png beilegen (240×320 px aus dem Simulator)',
     packTarGz: '.tar.gz für Hub packen',
-    packing: 'Packe .tar.gz …',
-    usbTitle: 'Per USB installieren (.zip mit Install-Skripten)',
-    usbIntro:
-      'Enthält den Ordner {dir}/ mit theme.json und allen Bildern sowie install_theme.sh und install_theme.ps1 für die direkte USB-Installation (192.168.2.1).',
+    packing: 'Packe …',
+    packedOk: '{file} ({kb} KB) erstellt. Bereit zum Hochladen in der Hub-Weboberfläche!',
+    usbHeading: 'USB-ZIP & Installationsskripte',
+    usbHint:
+      'Enthält den Ordner {dir}/, install_theme.sh (macOS / Linux) und install_theme.ps1 (Windows).',
     downloadZip: 'ZIP herunterladen',
-    buildingZip: 'Packe …',
-    importTitle: 'Bestehendes Theme bearbeiten',
-    importIntro:
-      'Lädt ein ZIP mit theme.json, etwa ein heruntergeladenes Theme oder ein eingebautes aus remote/themes/ des Repositories. Unbekannte Schlüssel und Schriften (.faa) bleiben beim Export erhalten.',
-    openZip: 'ZIP öffnen',
-    readingZip: 'Lese ZIP …',
-    newTheme: 'Neues Theme beginnen',
+    zipping: 'Erstelle ZIP …',
+    importHeading: 'Vorhandenes Theme laden',
+    importHint: 'Öffnet ein aus dem Studio exportiertes Theme-ZIP oder einen als ZIP gepackten Theme-Ordner.',
+    pickZip: 'ZIP wählen',
+    importing: 'Lese …',
+    importedOk: 'Theme „{name}“ geladen.',
   },
 } as const;
 
-export type LocaleSchema = {
-  appTitle: string;
-  appSubtitle: string;
-  languageLabel: string;
-  tabs: Record<keyof typeof de.tabs, string>;
-  hub: Record<keyof typeof de.hub, string>;
-  artwork: Record<keyof typeof de.artwork, string>;
-  tiles: Record<keyof typeof de.tiles, string>;
-  palette: {
-    preset: string;
-    rgb565Hint: string;
-    lineArtTitle: string;
-    lineArtHint: string;
-    contrastTitle: string;
-    groups: Record<keyof typeof de.palette.groups, string>;
-    roles: Record<keyof typeof de.palette.roles, readonly [string, string]>;
-    pairs: readonly string[];
-  };
-  layoutOptions: {
-    nameTitle: string;
-    dirLabel: string;
-    displayLabel: string;
-    homeTitle: string;
-    actionsAs: string;
-    list: string;
-    grid: string;
-    carousel: string;
-    rows: string;
-    cardsWithBorder: string;
-    flat: string;
-    navigation: string;
-    standard: string;
-    footer: string;
-    numpad: string;
-    telephone: string;
-    footerTitle: string;
-    opacityLabel: string;
-    footerHint: string;
-    largeTextTitle: string;
-    largeTextLegend: string;
-    largeTextHasFonts: string;
-    largeTextNoFonts: string;
-    footerNote: string;
-    views: Record<keyof typeof de.layoutOptions.views, string>;
-  };
-  wallpaper: Record<keyof typeof de.wallpaper, string>;
-  icons: Record<keyof typeof de.icons, string>;
-  preview: {
-    views: Record<keyof typeof de.preview.views, string>;
-    selectedEntry: string;
-    battery: string;
-    rgb565: string;
-    loading: string;
-    wasmActive: string;
-    wasmMissing: string;
-  };
-  budget: Record<keyof typeof de.budget, string>;
-  gallery: Record<keyof typeof de.gallery, string>;
-  exportTab: Record<keyof typeof de.exportTab, string>;
+type DeepWiden<T> = {
+  [K in keyof T]: T[K] extends string
+    ? string
+    : T[K] extends readonly [string, string]
+      ? readonly [string, string]
+      : DeepWiden<T[K]>;
 };
+
+export type LocaleSchema = DeepWiden<typeof de>;

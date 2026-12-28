@@ -3,9 +3,9 @@ import { en } from './en';
 
 export type Locale = 'de' | 'en';
 
-export const LOCALES: { code: Locale; label: string }[] = [
-  { code: 'de', label: 'Deutsch' },
-  { code: 'en', label: 'English' },
+export const LOCALES: { code: Locale; name: string; label: string }[] = [
+  { code: 'de', name: 'Deutsch', label: 'Deutsch' },
+  { code: 'en', name: 'English', label: 'English' },
 ];
 
 const STORAGE_KEY = 'harmony_theme_studio_locale';
@@ -20,7 +20,7 @@ export function loadLocale(): Locale {
   return navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
-export function saveLocale(locale: Locale): void {
+export function saveLocale(locale: string): void {
   try {
     localStorage.setItem(STORAGE_KEY, locale);
   } catch {
