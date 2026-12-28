@@ -1,17 +1,18 @@
 <script lang="ts">
   import { studio } from '../lib/store.svelte';
-  import { buildHubTarGz, buildZip, importZip, sanitizePluginId, validatePluginPackage } from '../lib/zip';
+  import { buildHubTarGz, buildZip, sanitizePluginId } from '../lib/zip';
   import { getMessages, formatMsg } from '../lib/i18n';
 
   let { locale = 'de' }: { locale?: string } = $props();
   const m = $derived(getMessages(locale));
 
-  let busy = $state<'none' | 'zip' | 'targz' | 'import'>('none');
-  let status = $state('');
+  let busy = $state(false);
+  let busyTar = $state(false);
+  let message = $state('');
   let failed = $state(false);
 
-  let pkgId = $state(sanitizePluginId(studio.dir) || 'my-theme');
-  let pkgVersion = $state('1.0.0');
+  let pluginId = $state(sanitizePluginId(studio.dir) || 'my-theme');
+  let pluginVersion = $state('1.0.0');
   let includePreview = $state(true);
 
   const kb = (n: number) => {
@@ -19,149 +20,142 @@
     return locale === 'en' ? s : s.replace('.', ',');
   };
 
-  function triggerDownload(blob: Blob, filename: string): void {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  async function capturePreviewPng(): Promise<Uint8Array | null> {
+    if (!includePreview) return null;
+    const canvas = document.querySelector<HTMLCanvasElement>('.preview canvas');
+    if (!canvas) return null;
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return null;
+    return new Uint8Array(await blob.arrayBuffer());
   }
 
-  async function download(): Promise<void> {
-    busy = 'zip';
+  async function downloadZip(): Promise<void> {
+    busy = true;
+    message = '';
     failed = false;
-    status = '';
     try {
-      const files = await studio.collectFiles();
-      const blob = await buildZip(studio.dir, files);
-      triggerDownload(blob, `${studio.dir}_theme.zip`);
+      const blob = await buildZip(studio.dir, studio.files);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${studio.dir}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      message = `${studio.dir}.zip`;
     } catch (e) {
       failed = true;
-      status = e instanceof Error ? e.message : String(e);
+      message = e instanceof Error ? e.message : String(e);
     } finally {
-      busy = 'none';
+      busy = false;
     }
   }
 
   async function downloadHubTarGz(): Promise<void> {
-    busy = 'targz';
+    busyTar = true;
+    message = '';
     failed = false;
-    status = '';
     try {
-      const cleanId = sanitizePluginId(pkgId);
-      pkgId = cleanId;
-      const files = await studio.collectFiles();
-      let previewPng: Uint8Array | null = null;
-      if (includePreview) {
-        const previewCanvas = document.querySelector<HTMLCanvasElement>('.screen canvas');
-        if (previewCanvas) {
-          const blob = await new Promise<Blob | null>((resolve) => previewCanvas.toBlob(resolve, 'image/png'));
-          if (blob) previewPng = new Uint8Array(await blob.arrayBuffer());
-        }
-      }
+      const previewPng = await capturePreviewPng();
       const { blob, size } = await buildHubTarGz({
-        id: cleanId,
+        id: pluginId.trim(),
         name: studio.label,
-        version: pkgVersion,
-        files,
+        version: pluginVersion.trim(),
+        files: studio.files,
         previewPng,
       });
-      const filename = `${cleanId}-v${pkgVersion.trim()}.tar.gz`;
-      triggerDownload(blob, filename);
-      status = formatMsg(m.exportTab.packedOk, { file: filename, kb: kb(size) });
+      const filename = `${pluginId.trim()}-${pluginVersion.trim()}.tar.gz`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      message = formatMsg(m.exportTab.packedOk, { file: filename, kb: kb(size) });
     } catch (e) {
       failed = true;
-      status = e instanceof Error ? e.message : String(e);
+      message = e instanceof Error ? e.message : String(e);
     } finally {
-      busy = 'none';
+      busyTar = false;
     }
   }
 
-  async function onPick(e: Event): Promise<void> {
-    const file = (e.currentTarget as HTMLInputElement).files?.[0];
-    (e.currentTarget as HTMLInputElement).value = '';
+  async function importFile(file: File | undefined): Promise<void> {
     if (!file) return;
-    busy = 'import';
+    message = '';
     failed = false;
-    status = '';
     try {
-      const imported = await importZip(file);
-      await studio.loadImported(imported);
-      pkgId = sanitizePluginId(imported.dir) || 'my-theme';
-      status = formatMsg(m.exportTab.importedOk, { name: studio.label });
-    } catch (err) {
+      await studio.importTheme(file);
+      pluginId = sanitizePluginId(studio.dir) || 'my-theme';
+      message = formatMsg(m.exportTab.importedOk, { name: studio.label });
+    } catch (e) {
       failed = true;
-      status = err instanceof Error ? err.message : String(err);
-    } finally {
-      busy = 'none';
+      message = e instanceof Error ? e.message : String(e);
     }
   }
-
-  const pkgPreviewErrors = $derived(
-    validatePluginPackage(sanitizePluginId(pkgId), studio.label, pkgVersion, []),
-  );
 </script>
 
 <h2>{m.exportTab.heading}</h2>
 
-<h3>{m.exportTab.hubPkgHeading}</h3>
-<p class="muted small">{m.exportTab.hubPkgHint}</p>
+{#if studio.problems.length}
+  <div class="problem">
+    <ul>{#each studio.problems as p (p)}<li>{p}</li>{/each}</ul>
+  </div>
+{/if}
 
+<h3>1. {m.exportTab.usbHeading}</h3>
+<p class="muted small">{formatMsg(m.exportTab.usbHint, { dir: studio.dir })}</p>
 <div class="row">
-  <label class="field">
-    <span>{m.exportTab.pkgId}</span>
-    <input type="text" bind:value={pkgId} maxlength="16" spellcheck="false" />
-  </label>
-  <label class="field">
-    <span>{m.exportTab.pkgVersion}</span>
-    <input type="text" bind:value={pkgVersion} maxlength="11" spellcheck="false" />
+  <button class="primary" disabled={busy || studio.problems.length > 0} onclick={downloadZip}>
+    {busy ? m.exportTab.zipping : `${m.exportTab.downloadZip} (${studio.dir}.zip)`}
+  </button>
+  <label class="pick">
+    {m.exportTab.importHeading} ({m.exportTab.pickZip})
+    <input type="file" accept=".zip,application/zip" hidden onchange={(e) => importFile(e.currentTarget.files?.[0])} />
   </label>
 </div>
 
-<label class="check">
-  <input type="checkbox" bind:checked={includePreview} />
-  {m.exportTab.includePreview}
+<h3>2. {m.exportTab.hubPkgHeading}</h3>
+<p class="muted small">{m.exportTab.hubPkgHint}</p>
+
+<div class="hub-pkg-opts">
+  <label class="field">
+    <span>{m.exportTab.pkgId}</span>
+    <input type="text" bind:value={pluginId} maxlength="16" spellcheck="false" placeholder="my-theme" />
+  </label>
+  <label class="field">
+    <span>{m.exportTab.pkgVersion}</span>
+    <input type="text" bind:value={pluginVersion} maxlength="11" spellcheck="false" placeholder="1.0.0" />
+  </label>
+</div>
+<label class="check small">
+  <input type="checkbox" bind:checked={includePreview} /> {m.exportTab.includePreview}
 </label>
+<div class="row" style="margin-top:8px">
+  <button class="primary" disabled={busyTar || studio.problems.length > 0} onclick={downloadHubTarGz}>
+    {busyTar ? m.exportTab.packing : `${m.exportTab.packTarGz} (${pluginId || 'theme'}-${pluginVersion || '1.0.0'}.tar.gz)`}
+  </button>
+</div>
 
-{#each pkgPreviewErrors as err (err)}
-  <p class="problem small">{err}</p>
-{/each}
+{#if message}<p class:problem={failed} class:ok={!failed} class="small">{message}</p>{/if}
 
-<button
-  class="primary"
-  disabled={!studio.valid || pkgPreviewErrors.length > 0 || busy !== 'none'}
-  onclick={downloadHubTarGz}
->
-  {busy === 'targz' ? m.exportTab.packing : m.exportTab.packTarGz}
-</button>
+<h3>{locale === 'en' ? 'Contents' : 'Inhalt'}</h3>
+<ul class="files">
+  {#each studio.files as f (f.path)}
+    <li><code>{studio.dir}/{f.path}</code> <span class="muted small">{kb(f.data.length)} KB</span></li>
+  {/each}
+  <li><code>manifest.json</code> <span class="muted small">{locale === 'en' ? 'in .tar.gz Hub package only' : 'nur im .tar.gz-Hub-Paket'}</span></li>
+  <li><code>install_theme.sh</code>, <code>install_theme.ps1</code> <span class="muted small">{locale === 'en' ? 'in .zip package only' : 'nur im .zip-Paket'}</span></li>
+</ul>
 
-<h3>{m.exportTab.usbHeading}</h3>
-<p class="muted small">{formatMsg(m.exportTab.usbHint, { dir: studio.dir })}</p>
+<h3>{locale === 'en' ? 'Install via USB' : 'Installation per USB'}</h3>
+<pre>scp -O -r ./{studio.dir}/* root@192.168.2.1:/data/themes/{studio.dir}/</pre>
 
-{#each studio.problems as p (p)}
-  <p class="problem small">{p}</p>
-{/each}
-
-<button disabled={!studio.valid || busy !== 'none'} onclick={download}>
-  {busy === 'zip' ? m.exportTab.zipping : m.exportTab.downloadZip}
-</button>
-
-<h3>{m.exportTab.importHeading}</h3>
-<p class="muted small">{m.exportTab.importHint}</p>
-<label class="pick">
-  {busy === 'import' ? m.exportTab.importing : m.exportTab.pickZip}
-  <input type="file" accept=".zip,application/zip" hidden disabled={busy !== 'none'} onchange={onPick} />
-</label>
-
-{#if status}<p class:problem={failed} class:ok={!failed} class="small">{status}</p>{/if}
+<details>
+  <summary>{locale === 'en' ? 'View theme.json' : 'theme.json ansehen'}</summary>
+  <pre>{studio.themeJson}</pre>
+</details>
 
 <style>
-  .check {
-    display: block;
-    margin-bottom: 10px;
-  }
-
   .pick {
     display: inline-block;
     border: 1px solid var(--line);
@@ -172,5 +166,46 @@
 
   .pick:hover {
     border-color: var(--accent);
+  }
+
+  .hub-pkg-opts {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .hub-pkg-opts .field {
+    margin: 0;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .files {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  pre {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    overflow: auto;
+    font-size: 12px;
+  }
+
+  code {
+    font-size: 12px;
+  }
+
+  summary {
+    cursor: pointer;
+    margin: 12px 0 6px;
   }
 </style>
