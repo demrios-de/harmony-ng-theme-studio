@@ -1,3 +1,11 @@
+import { invoke } from '@tauri-apps/api/core';
+import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
+
+const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+const appFetch = isTauri ? tauriFetch : fetch;
+
+export const DEFAULT_HUB_HOST = '192.168.1.100:8089';
+
 export interface HubEntry {
   id: string;
   label: string;
@@ -9,6 +17,8 @@ export interface HubConfig {
 }
 
 const STORAGE_KEY = 'harmony_theme_studio_hub_v1';
+const TOKEN_STORAGE_KEY = 'harmony_theme_studio_hub_token_v1';
+const HOST_STORAGE_KEY = 'harmony_theme_studio_hub_host_v1';
 const SKIP_IDS = new Set(['-1', 'poweroff', 'off']);
 const SKIP_LABELS = new Set(['poweroff', 'power off', 'system']);
 
@@ -65,6 +75,31 @@ function dedupeSort(items: HubEntry[]): HubEntry[] {
   return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
 }
 
+export function saveHubToken(token: string): void {
+  if (typeof localStorage === 'undefined') return;
+  const trimmed = token.trim();
+  if (trimmed) localStorage.setItem(TOKEN_STORAGE_KEY, trimmed);
+  else localStorage.removeItem(TOKEN_STORAGE_KEY);
+}
+
+export function loadHubToken(): string {
+  if (typeof localStorage === 'undefined') return '';
+  return localStorage.getItem(TOKEN_STORAGE_KEY) ?? '';
+}
+
+export function saveHubHost(host: string): void {
+  if (typeof localStorage === 'undefined') return;
+  const trimmed = host.trim();
+  if (trimmed) localStorage.setItem(HOST_STORAGE_KEY, trimmed);
+  else localStorage.removeItem(HOST_STORAGE_KEY);
+}
+
+export function loadHubHost(): string {
+  if (typeof localStorage === 'undefined') return DEFAULT_HUB_HOST;
+  const saved = (localStorage.getItem(HOST_STORAGE_KEY) ?? '').trim();
+  return saved || DEFAULT_HUB_HOST;
+}
+
 export function parseHubConfig(input: unknown, existing?: HubConfig): HubConfig {
   const data = typeof input === 'string' ? JSON.parse(input) : input;
 
@@ -93,9 +128,8 @@ export function parseHubConfig(input: unknown, existing?: HubConfig): HubConfig 
 }
 
 export function saveHubConfig(cfg: HubConfig): void {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-  }
+  if (typeof localStorage === 'undefined') return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
 }
 
 export function loadHubConfig(): HubConfig {
@@ -110,9 +144,8 @@ export function loadHubConfig(): HubConfig {
 }
 
 export function clearHubConfigStorage(): void {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem(STORAGE_KEY);
-  }
+  if (typeof localStorage === 'undefined') return;
+  localStorage.removeItem(STORAGE_KEY);
 }
 
 export function normalizeHubUrl(input: string): string {
@@ -123,9 +156,38 @@ export function normalizeHubUrl(input: string): string {
   return url.toString().replace(/\/+$/, '');
 }
 
-export async function fetchHubConfig(hostInput: string): Promise<HubConfig> {
+async function getEndpointJson(
+  url: string,
+  cleanToken: string,
+): Promise<{ ok: boolean; status: number; bodyText: string }> {
+  if (isTauri) {
+    try {
+      return await invoke<{ ok: boolean; status: number; bodyText: string }>('fetch_hub_api', {
+        url,
+        token: cleanToken || null,
+      });
+    } catch {
+      // Fallback auf tauriFetch, falls das Rust-Command nicht genutzt wird
+    }
+  }
+
+  const headers: Record<string, string> = {};
+  if (cleanToken) headers['Authorization'] = `Bearer ${cleanToken}`;
+  const res = await appFetch(url, Object.keys(headers).length ? { headers } : {});
+  return {
+    ok: res.ok,
+    status: res.status,
+    bodyText: await res.text(),
+  };
+}
+
+export async function fetchHubConfig(
+  hostInput: string,
+  token?: string,
+): Promise<HubConfig> {
   const base = normalizeHubUrl(hostInput);
   if (
+    !isTauri &&
     typeof window !== 'undefined' &&
     window.location.protocol === 'https:' &&
     base.startsWith('http://')
@@ -133,21 +195,36 @@ export async function fetchHubConfig(hostInput: string): Promise<HubConfig> {
     throw new Error('MIXED_CONTENT');
   }
 
-  try {
-    const res = await fetch(`${base}/api/config`, { signal: AbortSignal.timeout(4000) });
-    if (res.ok) return parseHubConfig(await res.json());
-  } catch {
-    // Fallback auf Einzelendpunkte
-  }
+  const rawToken = (token ?? '').trim();
+  const cleanToken = rawToken ? rawToken.replace(/^Bearer\s+/i, '').trim() : '';
 
   const [actRes, devRes] = await Promise.all([
-    fetch(`${base}/api/activities`, { signal: AbortSignal.timeout(4000) }),
-    fetch(`${base}/api/devices`, { signal: AbortSignal.timeout(4000) }),
+    getEndpointJson(`${base}/api/activities`, cleanToken).catch((err) => ({
+      ok: false,
+      status: 0,
+      bodyText: err instanceof Error ? err.message : String(err),
+    })),
+    getEndpointJson(`${base}/api/devices`, cleanToken).catch((err) => ({
+      ok: false,
+      status: 0,
+      bodyText: err instanceof Error ? err.message : String(err),
+    })),
   ]);
-  if (!actRes.ok && !devRes.ok) throw new Error('FETCH_FAILED');
 
-  return parseHubConfig({
-    activities: actRes.ok ? pickArray(await actRes.json(), ['activities', 'items']) : [],
-    devices: devRes.ok ? pickArray(await devRes.json(), ['devices', 'items']) : [],
-  });
+  if (!actRes.ok && !devRes.ok) {
+    const failed = !actRes.ok ? actRes : devRes;
+    if (failed.status > 0) {
+      throw new Error(`HTTP_${failed.status}: ${failed.bodyText.trim().slice(0, 140)}`);
+    }
+    throw new Error(failed.bodyText || 'FETCH_FAILED');
+  }
+
+  const activities = actRes.ok
+    ? pickArray(JSON.parse(actRes.bodyText), ['activities', 'items'])
+    : [];
+  const devices = devRes.ok
+    ? pickArray(JSON.parse(devRes.bodyText), ['devices', 'items'])
+    : [];
+
+  return parseHubConfig({ activities, devices });
 }

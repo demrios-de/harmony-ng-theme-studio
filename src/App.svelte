@@ -12,10 +12,15 @@
   import { getMessages, loadLocale, formatMsg } from './lib/i18n';
   import {
     clearHubConfigStorage,
+    DEFAULT_HUB_HOST,
     fetchHubConfig,
     loadHubConfig,
+    loadHubHost,
+    loadHubToken,
     parseHubConfig,
     saveHubConfig,
+    saveHubHost,
+    saveHubToken,
     type HubConfig,
   } from './lib/hubConfig';
 
@@ -23,7 +28,8 @@
   const m = $derived(getMessages(locale));
 
   let hub = $state<HubConfig>(loadHubConfig());
-  let hubHost = $state('192.168.178.160:8089');
+  let hubHost = $state(loadHubHost());
+  let hubToken = $state(loadHubToken());
   let hubBusy = $state(false);
   let hubError = $state('');
 
@@ -55,24 +61,37 @@
   async function onFetchHub() {
     hubBusy = true;
     hubError = '';
+    saveHubHost(hubHost);
+    saveHubToken(hubToken);
     try {
-      const parsed = await fetchHubConfig(hubHost);
+      const parsed = await fetchHubConfig(hubHost, hubToken);
       hub = parsed;
       saveHubConfig(parsed);
     } catch (err) {
-      hubError =
-        err instanceof Error && err.message === 'MIXED_CONTENT'
-          ? m.hub.httpsFallback
-          : m.hub.fetchError;
+      if (err instanceof Error && err.message === 'MIXED_CONTENT') {
+        hubError = m.hub.httpsFallback;
+      } else {
+        const detail = err instanceof Error ? err.message : String(err);
+        hubError = `${m.hub.fetchError} (${detail})`;
+      }
     } finally {
       hubBusy = false;
     }
+  }
+
+  function onHostChange() {
+    saveHubHost(hubHost);
   }
 
   function onClearHub() {
     hub = { activities: [], devices: [] };
     hubError = '';
     clearHubConfigStorage();
+  }
+
+  function onClearToken() {
+    hubToken = '';
+    saveHubToken('');
   }
 </script>
 
@@ -88,7 +107,16 @@
       {m.hub.uploadJson}
       <input type="file" accept=".json,application/json" hidden onchange={onJsonUpload} />
     </label>
-    <input type="text" bind:value={hubHost} placeholder={m.hub.hostPlaceholder} />
+    <input
+      type="text"
+      bind:value={hubHost}
+      onchange={onHostChange}
+      placeholder={DEFAULT_HUB_HOST}
+    />
+    <input type="password" class="auth-input" bind:value={hubToken} placeholder="Zugriffstoken" />
+    {#if hubToken}
+      <button type="button" onclick={onClearToken}>Token löschen</button>
+    {/if}
     <button disabled={hubBusy} onclick={onFetchHub}>
       {hubBusy ? m.hub.loading : m.hub.fetchLive}
     </button>
@@ -165,6 +193,10 @@
 
   .hub-bar input[type='text'] {
     width: 190px;
+  }
+
+  .hub-bar input.auth-input {
+    width: 220px;
   }
 
   .pick-btn {
