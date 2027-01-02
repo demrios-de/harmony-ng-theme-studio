@@ -10,7 +10,38 @@ permissions:
   contents: write
 
 jobs:
+  build-wasm:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Harmony-NG (WASM renderer source)
+        uses: actions/checkout@v4
+        with:
+          repository: Harmony-NG/harmony-ng
+          path: harmony-ng
+          fetch-depth: 1
+
+      - name: Setup Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          actions-cache-folder: emsdk-cache
+
+      - name: Build WASM renderer
+        run: |
+          mkdir -p wasm-out
+          chmod +x harmony-ng/tools/remote_render/build.sh
+          ./harmony-ng/tools/remote_render/build.sh --wasm wasm-out
+
+      - name: Upload WASM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: harmony-wasm
+          path: wasm-out/
+
   publish-tauri:
+    needs: build-wasm
     strategy:
       fail-fast: false
       matrix:
@@ -24,6 +55,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Download WASM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: harmony-wasm
+          path: public/wasm
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
