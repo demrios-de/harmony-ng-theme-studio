@@ -1,0 +1,37 @@
+name: Notify via ntfy
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          # Diese beiden Secrets hast du bereits in den Repo-Settings angelegt (nicht ändern):
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          # Muss exakt mit dem Tag in deiner Tailscale ACL übereinstimmen:
+          tags: tag:github-actions
+
+      - name: Send ntfy notification
+        run: |
+          if [ "${{ github.event_name }}" == "issues" ]; then
+            TITLE="Neues Issue: ${{ github.event.issue.title }}"
+            URL="${{ github.event.issue.html_url }}"
+            USER="${{ github.event.issue.user.login }}"
+          else
+            TITLE="Neuer PR: ${{ github.event.pull_request.title }}"
+            URL="${{ github.event.pull_request.html_url }}"
+            USER="${{ github.event.pull_request.user.login }}"
+          fi
+
+          curl -H "Title: $TITLE" \
+               -H "Click: $URL" \
+               -H "Tags: octocat" \
+               -d "Erstellt von $USER in ${{ github.repository }}" \
+               http://192.168.178.126:2586/github # <-- HIER ANPASSEN: Deine lokale ntfy-IP, Port und Topic-Name eintragen
